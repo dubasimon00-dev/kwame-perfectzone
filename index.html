@@ -120,6 +120,8 @@ function show(t=tab){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const sellButton=document.querySelector('nav button[data-tab="sell"]');
   if(sellButton)sellButton.hidden=!isPostingAdmin();
+  const messagesButton=document.querySelector('nav button[data-tab="messages"]');
+  if(messagesButton)messagesButton.hidden=true;
   if(t==='sell'&&!isPostingAdmin()){
     view.innerHTML=`<h2>Admin access required</h2><p>Only the administrator can post items.</p><button type="button" data-tab="home">Back to Home</button>`;
     $('#q').hidden=true;
@@ -169,7 +171,7 @@ function detail(id){
   views[id]=(views[id]||0)+1;store('kpz-views',views);
   const i=all().find(x=>x.id===id);if(!i)return;let p=(i.phone||'').replace(/\D/g,'');if(p[0]==='0')p='233'+p.slice(1);
   $('#q').hidden=true;
-  view.innerHTML=`<div class="stack"><button data-back="1">← Back</button>${pic(i)}${(i.photos||[]).slice(1).map(s=>`<img class="pic" src="${esc(s)}" alt="Another photo of this item">`).join('')}<h2>${esc(i.title)}</h2><b class="price">GH₵ ${i.price.toLocaleString()}${i.sold?' (sold)':''}</b><small>${i.seller?esc(i.seller)+', ':''}${esc(i.place)}</small><div>${esc(i.desc)}</div>${i.sample?'<small>Sample items have no seller to contact.</small>':`<a class="btn" href="tel:+${p}">Call seller</a><div style="border:2px solid var(--gold);border-radius:12px;padding:10px"><b>Buy safely</b><br>Meet in a busy public place. Check the item before you pay. Do not send money in advance. Never share your Mobile Money PIN or any code sent to your phone.</div><label>Message to seller<textarea id="note" rows="3">${esc(hello(i))}</textarea></label><a class="btn send" target="_blank" rel="noopener" data-base="https://wa.me/${p}?text=" href="https://wa.me/${p}?text=${encodeURIComponent(hello(i))}">Send on WhatsApp</a><a class="btn send" data-base="sms:+${p}?body=" href="sms:+${p}?body=${encodeURIComponent(hello(i))}">Send by SMS</a>`}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${i.title}, GH₵ ${i.price.toLocaleString()}, ${i.place}. Seen on Kwame PerfectZone.`)}">Share on WhatsApp</a>${i.sample||!me.in?'':`<button data-sold="${i.id}">${i.sold?'Mark as available':'Mark as sold'}</button><form id="reprice" data-item="${i.id}"><input name="price" type="number" min="1" value="${i.price}" aria-label="New price in GH₵" required><button>Update price</button></form><button data-del="${i.id}">Delete listing</button>`}</div>`;
+  view.innerHTML=`<div class="stack"><button data-back="1">← Back</button>${pic(i)}${(i.photos||[]).slice(1).map(s=>`<img class="pic" src="${esc(s)}" alt="Another photo of this item">`).join('')}<h2>${esc(i.title)}</h2><b class="price">GH₵ ${i.price.toLocaleString()}${i.sold?' (sold)':''}</b><small>${i.seller?esc(i.seller)+', ':''}${esc(i.place)}</small><div>${esc(i.desc)}</div>${i.sample?'<small>Sample items have no seller to contact.</small>':`<div style="border:2px solid var(--gold);border-radius:12px;padding:10px"><b>Buy safely</b><br>Meet in a busy public place. Check the item before you pay. Do not send money in advance.</div><label>Message to admin<textarea id="admin-note" rows="3">${esc(hello(i))}</textarea></label><button type="button" data-send-admin="1">Send message to admin</button><p id="admin-msg" role="status"></p>`}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${i.title}, GH₵ ${i.price.toLocaleString()}, ${i.place}. Seen on Kwame PerfectZone.`)}">Share on WhatsApp</a>${isPostingAdmin()?`<button data-sold="${i.id}">${i.sold?'Mark as available':'Mark as sold'}</button><form id="reprice" data-item="${i.id}"><input name="price" type="number" min="1" value="${i.price}" aria-label="New price in GH₵" required><button>Update price</button></form><button data-del="${i.id}">Delete listing</button>`:''}</div>`;
   scrollTo(0,0);
 }
 const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,700/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(img.src)};img.onerror=no;img.src=URL.createObjectURL(file)});
@@ -184,6 +186,18 @@ document.addEventListener('click',e=>{
   if(d.support){if(d.support==='report'){b.textContent='Report submitted';b.disabled=true}return}
   if(d.logout){me.in=false;creatingAccount=false;store('kpz-me',me);show(tab==='profile'?'home':'settings');return}
   if(d.createAccount){creatingAccount=true;view.innerHTML=authForm();scrollTo(0,0);return}
+  if(d.sendAdmin){
+    const note=$('#admin-note');
+    const text=note?.value.trim();
+    if(!text){if($('#admin-msg'))$('#admin-msg').textContent='Write a message before sending.';return}
+    const item=all().find(x=>x.id===cur);
+    const inbox=load('kpz-inbox',[]);
+    inbox.unshift({id:'m'+Date.now(),listingId:item?.id||'',title:item?.title||'',text,via:'Admin inbox',date:new Date().toLocaleString(),sender:me.name||'Guest',phone:me.phone||''});
+    store('kpz-inbox',inbox.slice(0,100));
+    note.value='';
+    if($('#admin-msg'))$('#admin-msg').textContent='Message sent to the admin.';
+    return;
+  }
   if(d.back){back();return}
   if(d.tab||d.id)past.push({tab,cur,y:scrollY});
   if(d.tab){if(d.tab==='settings')settingsSection='';show(d.tab)}

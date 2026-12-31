@@ -88,7 +88,7 @@ let view='listings';
 
 function items(){return load('kpz-items',[])}
 function account(){return load('kpz-me',{})}
-function messages(){return load('kpz-msgs',[])}
+function messages(){const inbox=load('kpz-inbox',[]);return inbox.length?inbox:load('kpz-msgs',[])}
 
 function render(){
   const listings=items();
@@ -112,7 +112,7 @@ function renderAccounts(savedAccount){
 
 function renderMessages(){
   const rows=messages();
-  document.querySelector('#view').innerHTML=`<div class="card"><h2>Messages</h2><div class="table-wrap"><table><thead><tr><th>Listing</th><th>Via</th><th>Date</th><th>Message</th></tr></thead><tbody>${rows.length?rows.map(row=>`<tr><td>${esc(row.title)}</td><td>${esc(row.via)}</td><td>${esc(row.date)}</td><td>${esc(row.text)}</td></tr>`).join(''):'<tr><td colspan="4">No messages found.</td></tr>'}</tbody></table></div></div>`;
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Messages</h2><div class="table-wrap"><table><thead><tr><th>Sender</th><th>Listing</th><th>Phone</th><th>Date</th><th>Message</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.map((row,index)=>`<tr><td>${esc(row.sender||'Guest')}</td><td>${esc(row.title)}</td><td>${esc(row.phone||'-')}</td><td>${esc(row.date)}</td><td>${esc(row.text)}</td><td><button class="danger" data-message-action="delete" data-index="${index}">Delete</button></td></tr>`).join(''):'<tr><td colspan="6">No messages found.</td></tr>'}</tbody></table></div></div>`;
 }
 
 document.querySelectorAll('.tabs button').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;render()}));
@@ -120,6 +120,13 @@ document.querySelectorAll('.tabs button').forEach(button=>button.addEventListene
 document.querySelector('#view').addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button)return;
+  if(button.dataset.messageAction){
+    const inbox=load('kpz-inbox',[]);
+    inbox.splice(Number(button.dataset.index),1);
+    store('kpz-inbox',inbox);
+    document.querySelector('#msg').textContent='Message deleted.';
+    render();
+  }
   if(button.dataset.listingAction){
     const index=Number(button.dataset.index),listing=items();
     if(button.dataset.listingAction==='delete'){
