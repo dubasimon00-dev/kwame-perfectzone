@@ -35,6 +35,12 @@ th{font-size:.82rem;color:var(--soft)}
 .publish-form textarea:focus{border-color:#b88a00;outline:0;box-shadow:0 0 0 4px rgba(242,183,5,.22)}
 .publish-form .wide{grid-column:1/-1}
 .publish-form button{width:max-content}
+.publish-form-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.publish-form-actions button{width:100%!important;min-height:48px;padding:12px 16px!important;border-radius:99px!important;font-size:.95rem;transition:transform .15s,box-shadow .15s,filter .15s}
+.publish-form-actions button.primary{border:0;background:linear-gradient(135deg,#13804b,#0c6238);color:#fff;box-shadow:0 5px 14px rgba(19,128,75,.25)}
+.publish-form-actions button:not(.primary){border:2px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 3px 8px #0000000b}
+.publish-form-actions button:hover{transform:translateY(-2px);filter:brightness(1.03);box-shadow:0 8px 16px #00000018}
+.publish-form-actions button:active{transform:translateY(1px) scale(.98);box-shadow:none}
 .message-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}
 .message-form{display:grid;gap:10px;margin-bottom:12px}
 .message-form textarea{resize:vertical;min-height:100px;width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
@@ -115,8 +121,10 @@ th{font-size:.82rem;color:var(--soft)}
       <img id="photo-preview" class="photo-preview" alt="Selected item preview">
     </div>
     <textarea class="wide" name="desc" placeholder="Description" aria-label="Description" rows="3" maxlength="500"></textarea>
-    <button type="submit" class="primary">Publish for users</button>
-    <button type="button" id="publish-cancel">Cancel</button>
+    <div class="publish-form-actions">
+      <button type="submit" class="primary">Publish for users</button>
+      <button type="button" id="publish-cancel">Cancel</button>
+    </div>
   </form>
   <div id="view"></div>
   <p id="msg" role="status"></p>
