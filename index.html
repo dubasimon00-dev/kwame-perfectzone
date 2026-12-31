@@ -113,7 +113,7 @@ const store=(k,v)=>{
   try{sessionStorage.setItem(k,serialized);return true}catch{}
   try{if(!window.__memoryStore)window.__memoryStore={};window.__memoryStore[k]=serialized;return true}catch{return false}
 };
-let mine=load('kpz-items'),saved=load('kpz-saved'),tab='home',cat='All',me={...load('kpz-me')},creatingAccount=false,settingsSection='';
+let mine=load('kpz-items'),saved=load('kpz-saved'),tab='home',cat='All',me={...load('kpz-me')},creatingAccount=false,settingsSection='',waitingApprovalPhone='';
 const isPostingAdmin=()=>load('kpz-admin-active',false)===true;
 let liveListings=[],liveOutbox=[];
 const liveChannel='BroadcastChannel' in window?new BroadcastChannel('kwame-perfectzone-live'):null;
@@ -277,8 +277,9 @@ async function send(target){
         const next={id:'a'+Date.now(),firstName,surname,name,phone,status:'pending',joined:false,in:false,createdAt:new Date().toISOString()};
         pending.unshift(next);
         if(!store('kpz-pending-accounts',pending)){msg.textContent='Account request could not be saved on this device.';return}
+        waitingApprovalPhone=phone;
         creatingAccount=false;
-        view.innerHTML=`<h2>Account submitted</h2><p>Your account request is waiting for admin approval.</p><button type="button" data-tab="home">Back to Home</button><p id="msg" role="status"></p>`;
+        view.innerHTML=`<h2>Account submitted</h2><p>Your account is waiting for admin approval.</p><p id="approval-status" role="status">Checking approval automatically...</p><button type="button" data-tab="home">Back to Home</button>`;
         return;
       }
       show('profile');
@@ -309,6 +310,29 @@ let sort='new',where='All Ghana',past=[],cur=null,views={...load('kpz-views')};
 const regions=['Ahafo','Ashanti','Bono','Bono East','Central','Eastern','Greater Accra','North East','Northern','Oti','Savannah','Upper East','Upper West','Volta','Western','Western North'];
 document.addEventListener('change',e=>{if(e.target.id==='where'){where=e.target.value;show('home')}});
 function back(){const p=past.pop();if(!p){show(tab);return}tab=p.tab;if(p.cur&&all().some(x=>x.id===p.cur))detail(p.cur);else{show(p.tab);scrollTo(0,p.y)}}
+const checkWaitingApproval=(status,phone)=>{
+  if(!waitingApprovalPhone)return;
+  if(status==='approve'||status==='reject'){
+    if(phone&&normalizeGhanaPhone(phone)!==waitingApprovalPhone)return;
+  }
+  const approved=load('kpz-approved-accounts',[]);
+  const account=approved.find(item=>normalizeGhanaPhone(item.phone)===waitingApprovalPhone);
+  if(status==='approve'||account){
+    me={...account,joined:true,in:true};
+    store('kpz-me',me);
+    waitingApprovalPhone='';
+    show('profile');
+    return;
+  }
+  if(status==='reject'){
+    waitingApprovalPhone='';
+    const statusText=$('#approval-status');
+    if(statusText)statusText.textContent='Your account was rejected by the admin.';
+  }
+};
+setInterval(()=>{
+  if(waitingApprovalPhone)checkWaitingApproval();
+},2000);
 document.addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.value;show('home')}});
 const hello=i=>`Hello, is your ${i.title} still available?`;
 document.addEventListener('input',e=>{if(e.target.id==='note')document.querySelectorAll('a.send').forEach(a=>a.href=a.dataset.base+encodeURIComponent(e.target.value))});
@@ -365,6 +389,12 @@ if(liveChannel){
      liveListings=Array.isArray(event.data.data?.listings)?event.data.data.listings:[];
      liveOutbox=Array.isArray(event.data.data?.outbox)?event.data.data.outbox:[];
      if(tab==='home'||tab==='messages')show(tab);
+   }
+   if(event.data?.type==='account-approval'){
+     checkWaitingApproval(event.data.status,event.data.phone);
+   }
+   if(event.data?.type==='account-approval'){
+     checkWaitingApproval(event.data.status);
    }
  };
 }

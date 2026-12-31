@@ -173,7 +173,7 @@ function updateGitHubStatus(){
 async function saveLiveData(nextData){
   liveData=nextData;
   store('site-data-live',nextData);
-  if(window.liveChannel)window.liveChannel.postMessage({type:'site-data',data:nextData});
+  if(liveChannel)liveChannel.postMessage({type:'site-data',data:nextData});
   setGitHubStatus('Connected automatically - live data saved');
 }
 
