@@ -64,7 +64,6 @@ main{padding-bottom:110px}
 @keyframes clear-pulse{from{box-shadow:0 0 0 0 rgba(214,58,48,.35)}to{box-shadow:0 0 0 7px rgba(214,58,48,0)}}
 .theme-options{display:flex;gap:8px}
 .theme-options button{flex:1;min-width:0}
-button[data-del]{color:#d63a30;border-color:#d63a30}
 a.btn{border-radius:99px;box-shadow:0 3px 0 #a87d00}
 .item{border-radius:16px;box-shadow:0 3px 10px #0002}
 input[type=file]::file-selector-button{font:inherit;font-weight:700;color:#fff;background:linear-gradient(#1a9d5e,#13804b);border:0;border-radius:99px;padding:10px 18px;margin-right:12px;box-shadow:0 3px 0 #0b5732;cursor:pointer}
@@ -196,7 +195,7 @@ function detail(id){
   $('#q').hidden=true;
   const detailPhotos=[i.photo,...(i.photos||[])].filter((photo,index,list)=>photo&&list.indexOf(photo)===index);
   const photoGallery=i.photo?`<div class="photo-gallery">${detailPhotos.map(photo=>`<button type="button" class="photo-thumb" data-view-photo="${esc(photo)}" aria-label="View ${esc(i.title||'item')} photo"><img src="${esc(photo)}" alt="${esc(i.title||'Item photo')}"></button>`).join('')}</div>`:pic(i);
-  view.innerHTML=`<div class="stack"><button data-back="1">← Back</button>${photoGallery}<h2>${esc(i.title)}</h2><b class="price">GH₵ ${i.price.toLocaleString()}${i.sold?' (sold)':''}</b><small>${i.seller?esc(i.seller)+', ':''}${esc(i.place)}</small><div>${esc(i.desc)}</div><button type="button" class="buy-button" data-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'🛒 Buy now · GH₵ '+i.price.toLocaleString()}</button>${i.sample?'<small>Sample item</small>':`<div style="border:2px solid var(--gold);border-radius:12px;padding:10px"><b>Buy safely</b><br>Meet in a busy public place. Check the item before you pay. Do not send money in advance.</div><label>Message to admin<textarea id="admin-note" rows="3">${esc(hello(i))}</textarea></label><button type="button" data-send-admin="1">Send message to admin</button><p id="admin-msg" role="status"></p>`}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${i.title}, GH₵ ${i.price.toLocaleString()}, ${i.place}. Seen on Kwame PerfectZone.`)}">Share on WhatsApp</a>${isPostingAdmin()?`<button data-sold="${i.id}">${i.sold?'Mark as available':'Mark as sold'}</button><form id="reprice" data-item="${i.id}"><input name="price" type="number" min="1" value="${i.price}" aria-label="New price in GH₵" required><button>Update price</button></form><button data-del="${i.id}">Delete listing</button>`:''}</div>`;
+  view.innerHTML=`<div class="stack"><button data-back="1">← Back</button>${photoGallery}<h2>${esc(i.title)}</h2><b class="price">GH₵ ${i.price.toLocaleString()}${i.sold?' (sold)':''}</b><small>${i.seller?esc(i.seller)+', ':''}${esc(i.place)}</small><div>${esc(i.desc)}</div><button type="button" class="buy-button" data-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'🛒 Buy now · GH₵ '+i.price.toLocaleString()}</button>${i.sample?'<small>Sample item</small>':`<div style="border:2px solid var(--gold);border-radius:12px;padding:10px"><b>Buy safely</b><br>Meet in a busy public place. Check the item before you pay. Do not send money in advance.</div><label>Message to admin<textarea id="admin-note" rows="3">${esc(hello(i))}</textarea></label><button type="button" data-send-admin="1">Send message to admin</button><p id="admin-msg" role="status"></p>`}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${i.title}, GH₵ ${i.price.toLocaleString()}, ${i.place}. Seen on Kwame PerfectZone.`)}">Share on WhatsApp</a>${isPostingAdmin()?`<button data-sold="${i.id}">${i.sold?'Mark as available':'Mark as sold'}</button><form id="reprice" data-item="${i.id}"><input name="price" type="number" min="1" value="${i.price}" aria-label="New price in GH₵" required><button>Update price</button></form>`:''}</div>`;
   scrollTo(0,0);
 }
 const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,700/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(img.src)};img.onerror=no;img.src=URL.createObjectURL(file)});
@@ -242,7 +241,6 @@ document.addEventListener('click',e=>{
   else if(d.cat){cat=d.cat;show()}
   else if(d.id)detail(d.id);
   else if(d.sold){mine=mine.map(x=>x.id===d.sold?{...x,sold:!x.sold}:x);store('kpz-items',mine);detail(d.sold)}
-  else if(d.del){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}mine=mine.filter(x=>x.id!==d.del);store('kpz-items',mine);show('mine')}
 });
 document.addEventListener('submit',e=>{e.preventDefault();send(e.target)});
 async function send(target){
