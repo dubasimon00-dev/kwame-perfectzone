@@ -118,6 +118,10 @@ const isPostingAdmin=()=>load('kpz-admin-active',false)===true;
 let liveListings=[],liveOutbox=[];
 const liveChannel='BroadcastChannel' in window?new BroadcastChannel('kwame-perfectzone-live'):null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hashPassword=async password=>{
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(password));
+  return [...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+};
 const normalizeGhanaPhone=phone=>{
   const digits=String(phone||'').replace(/\D/g,'');
   return digits.startsWith('233')&&digits.length===12?'0'+digits.slice(3):digits;
@@ -267,14 +271,20 @@ async function send(target){
         const approved=load('kpz-approved-accounts',[]);
         const allowed=approved.find(account=>normalizeGhanaPhone(account.phone)===phone);
         if(!allowed){msg.textContent='This account has not been approved by the admin yet.';return}
+        const password=String(f.get('password')||'');
+        if(await hashPassword(password)!==(allowed.passwordHash||'')){msg.textContent='Incorrect password.';return}
         me={...allowed,joined:true,in:true};
         if(!store('kpz-me',me)){msg.textContent='Login could not be saved on this device. Storage is blocked or full.';return}
       }else{
         const firstName=String(f.get('firstName')).trim(),surname=String(f.get('surname')).trim(),name=`${firstName} ${surname}`.trim();
         if(!firstName||!surname){msg.textContent='Enter both first name and surname.';return}
+        const password=String(f.get('password')||''),confirmPassword=String(f.get('confirmPassword')||'');
+        if(password.length<8){msg.textContent='Password must be at least 8 characters.';return}
+        if(password!==confirmPassword){msg.textContent='Passwords do not match.';return}
         const pending=load('kpz-pending-accounts',[]);
         if(pending.some(account=>normalizeGhanaPhone(account.phone)===phone)){msg.textContent='This account is already waiting for admin approval.';return}
-        const next={id:'a'+Date.now(),firstName,surname,name,phone,status:'pending',joined:false,in:false,createdAt:new Date().toISOString()};
+        const passwordHash=await hashPassword(password);
+        const next={id:'a'+Date.now(),firstName,surname,name,phone,passwordHash,status:'pending',joined:false,in:false,createdAt:new Date().toISOString()};
         pending.unshift(next);
         if(!store('kpz-pending-accounts',pending)){msg.textContent='Account request could not be saved on this device.';return}
         waitingApprovalPhone=phone;
@@ -369,7 +379,7 @@ document.addEventListener('keydown',e=>{
 });
 const authForm=()=>{
   const names=nameParts(me.name);
-  return `<h2>${creatingAccount?'Create your account':((me.joined||me.hash)?'Log in':'Create your account')}</h2><form id="auth">${creatingAccount||!(me.joined||me.hash)?`<input name="firstName" placeholder="First name" aria-label="First name" required maxlength="40" value="${esc(names.firstName)}"><input name="surname" placeholder="Surname" aria-label="Surname" required maxlength="40" value="${esc(names.surname)}">`:''}<input name="phone" type="tel" placeholder="024 000 0000" aria-label="Ghana phone number" required inputmode="tel" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})"><button class="main">${creatingAccount||!(me.joined||me.hash)?'Create account':'Log in'}</button><p id="msg" role="status"></p>${!creatingAccount&&(me.joined||me.hash)?'<button type="button" data-create-account="1">Create new account</button>':''}</form>`;
+  return `<h2>${creatingAccount?'Create your account':'Log in'}</h2><form id="auth">${creatingAccount?`<input name="firstName" placeholder="First name" aria-label="First name" required maxlength="40" value="${esc(names.firstName)}"><input name="surname" placeholder="Surname" aria-label="Surname" required maxlength="40" value="${esc(names.surname)}">`:''}<input name="phone" type="tel" placeholder="024 000 0000" aria-label="Ghana phone number" required inputmode="tel" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})"><input name="password" type="password" minlength="8" placeholder="Password" aria-label="Password" required>${creatingAccount?'<input name="confirmPassword" type="password" minlength="8" placeholder="Confirm password" aria-label="Confirm password" required>':''}<button class="main">${creatingAccount?'Create account':'Log in'}</button><p id="msg" role="status"></p>${!creatingAccount&&me.joined?'<button type="button" data-create-account="1">Create new account</button>':''}</form>`;
 };
 show('home');
 async function loadLiveListings(){
