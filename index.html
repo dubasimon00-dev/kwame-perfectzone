@@ -80,6 +80,14 @@ button.buy-button:disabled{cursor:not-allowed;filter:grayscale(.35);opacity:.65;
 .item.buy-card{display:grid;grid-template-rows:auto auto}
 .item-buy-button{width:calc(100% - 16px)!important;margin:0 8px 8px!important;padding:9px 10px!important;border:0!important;border-radius:99px!important;background:linear-gradient(135deg,#13804b,#0c6238)!important;color:#fff!important;font-size:.82rem!important;line-height:1.2!important;box-shadow:0 3px 8px rgba(19,128,75,.22)!important}
 .item-buy-button:disabled{filter:grayscale(.4);opacity:.6;cursor:not-allowed}
+.item-photo-button{width:calc(100% - 16px)!important;margin:0 8px 6px!important;padding:8px 10px!important;border:1px solid var(--line)!important;border-radius:99px!important;background:var(--card)!important;color:var(--ink)!important;font-size:.82rem!important}
+.photo-lightbox{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(10,11,30,.92);backdrop-filter:blur(8px)}
+.photo-lightbox[hidden]{display:none}
+.photo-lightbox img{max-width:min(92vw,900px);max-height:82vh;border-radius:16px;object-fit:contain;box-shadow:0 20px 60px #0008}
+.photo-lightbox button{position:absolute;top:18px;right:18px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;color:#17183a;font-size:1.35rem;line-height:44px;box-shadow:0 6px 18px #0005}
+.photo-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.photo-thumb{padding:0!important;border:2px solid var(--line)!important;border-radius:14px!important;overflow:hidden;background:var(--line)!important}
+.photo-thumb img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 #where{background:#13804b;border-color:#13804b;color:#fff;font-weight:700}
 #where option{background:#fff;color:#17183a}
 </style>
@@ -124,12 +132,12 @@ const nameParts=name=>{
   const parts=String(name||'').trim().split(/\s+/).filter(Boolean);
   return {firstName:me.firstName||parts[0]||'',surname:me.surname||(parts.slice(1).join(' '))||''};
 };
-const pic=i=>i.photo?`<img class="pic" src="${esc(i.photo)}" alt="">`:`<div class="pic">${cats[i.cat]}</div>`;
+const pic=i=>i.photo?`<img class="pic" src="${esc(i.photo)}" alt="${esc(i.title||'Item photo')}">`:`<div class="pic">${cats[i.cat]}</div>`;
 const all=()=>{
   const combined=[...liveListings.filter(i=>i.draft!==true),...mine.filter(i=>i.draft!==true),...samples];
   return combined.filter((item,index,list)=>list.findIndex(candidate=>candidate.id===item.id)===index);
 };
-const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<div class="item buy-card" data-id="${i.id}"><button class="item-detail" data-id="${i.id}" style="border:0;border-radius:0;padding:0;width:100%;text-align:left">${pic(i)}<div style="padding:8px 10px"><b class="price">GH₵ ${i.price.toLocaleString()}</b>${esc(i.title)}<br><small>${esc(i.place)}${i.cond?', '+esc(i.cond):''}${i.sample?', sample':''}${i.sold?', SOLD':''}</small></div></button><button type="button" class="item-buy-button" data-card-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'Buy · GH₵ '+i.price.toLocaleString()}</button></div>`).join('')}</div>`:`<p>${empty}</p>`;
+const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<div class="item buy-card" data-id="${i.id}"><button class="item-detail" data-id="${i.id}" style="border:0;border-radius:0;padding:0;width:100%;text-align:left">${pic(i)}<div style="padding:8px 10px"><b class="price">GH₵ ${i.price.toLocaleString()}</b>${esc(i.title)}<br><small>${esc(i.place)}${i.cond?', '+esc(i.cond):''}${i.sample?', sample':''}${i.sold?', SOLD':''}</small></div></button>${i.photo?`<button type="button" class="item-photo-button" data-view-photo="${esc(i.photo)}" aria-label="View ${esc(i.title||'item')} photo">View photo</button>`:''}<button type="button" class="item-buy-button" data-card-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'Buy · GH₵ '+i.price.toLocaleString()}</button></div>`).join('')}</div>`:`<p>${empty}</p>`;
 function show(t=tab){
   tab=t;cur=null;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
@@ -186,13 +194,16 @@ function detail(id){
   views[id]=(views[id]||0)+1;store('kpz-views',views);
   const i=all().find(x=>x.id===id);if(!i)return;let p=(i.phone||'').replace(/\D/g,'');if(p[0]==='0')p='233'+p.slice(1);
   $('#q').hidden=true;
-  view.innerHTML=`<div class="stack"><button data-back="1">← Back</button>${pic(i)}${(i.photos||[]).slice(1).map(s=>`<img class="pic" src="${esc(s)}" alt="Another photo of this item">`).join('')}<h2>${esc(i.title)}</h2><b class="price">GH₵ ${i.price.toLocaleString()}${i.sold?' (sold)':''}</b><small>${i.seller?esc(i.seller)+', ':''}${esc(i.place)}</small><div>${esc(i.desc)}</div><button type="button" class="buy-button" data-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'🛒 Buy now · GH₵ '+i.price.toLocaleString()}</button>${i.sample?'<small>Sample item</small>':`<div style="border:2px solid var(--gold);border-radius:12px;padding:10px"><b>Buy safely</b><br>Meet in a busy public place. Check the item before you pay. Do not send money in advance.</div><label>Message to admin<textarea id="admin-note" rows="3">${esc(hello(i))}</textarea></label><button type="button" data-send-admin="1">Send message to admin</button><p id="admin-msg" role="status"></p>`}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${i.title}, GH₵ ${i.price.toLocaleString()}, ${i.place}. Seen on Kwame PerfectZone.`)}">Share on WhatsApp</a>${isPostingAdmin()?`<button data-sold="${i.id}">${i.sold?'Mark as available':'Mark as sold'}</button><form id="reprice" data-item="${i.id}"><input name="price" type="number" min="1" value="${i.price}" aria-label="New price in GH₵" required><button>Update price</button></form><button data-del="${i.id}">Delete listing</button>`:''}</div>`;
+  const detailPhotos=[i.photo,...(i.photos||[])].filter((photo,index,list)=>photo&&list.indexOf(photo)===index);
+  const photoGallery=i.photo?`<div class="photo-gallery">${detailPhotos.map(photo=>`<button type="button" class="photo-thumb" data-view-photo="${esc(photo)}" aria-label="View ${esc(i.title||'item')} photo"><img src="${esc(photo)}" alt="${esc(i.title||'Item photo')}"></button>`).join('')}</div>`:pic(i);
+  view.innerHTML=`<div class="stack"><button data-back="1">← Back</button>${photoGallery}<h2>${esc(i.title)}</h2><b class="price">GH₵ ${i.price.toLocaleString()}${i.sold?' (sold)':''}</b><small>${i.seller?esc(i.seller)+', ':''}${esc(i.place)}</small><div>${esc(i.desc)}</div><button type="button" class="buy-button" data-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'🛒 Buy now · GH₵ '+i.price.toLocaleString()}</button>${i.sample?'<small>Sample item</small>':`<div style="border:2px solid var(--gold);border-radius:12px;padding:10px"><b>Buy safely</b><br>Meet in a busy public place. Check the item before you pay. Do not send money in advance.</div><label>Message to admin<textarea id="admin-note" rows="3">${esc(hello(i))}</textarea></label><button type="button" data-send-admin="1">Send message to admin</button><p id="admin-msg" role="status"></p>`}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${i.title}, GH₵ ${i.price.toLocaleString()}, ${i.place}. Seen on Kwame PerfectZone.`)}">Share on WhatsApp</a>${isPostingAdmin()?`<button data-sold="${i.id}">${i.sold?'Mark as available':'Mark as sold'}</button><form id="reprice" data-item="${i.id}"><input name="price" type="number" min="1" value="${i.price}" aria-label="New price in GH₵" required><button>Update price</button></form><button data-del="${i.id}">Delete listing</button>`:''}</div>`;
   scrollTo(0,0);
 }
 const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,700/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(img.src)};img.onerror=no;img.src=URL.createObjectURL(file)});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.type==='submit'&&b.form){e.preventDefault();if(b.form.reportValidity())send(b.form);return}
+  if(d.viewPhoto){openPhotoLightbox(d.viewPhoto);return}
   if(d.cardBuy){detail(d.cardBuy);setTimeout(()=>{const buy=$(`[data-buy="${d.cardBuy}"]`);if(buy)buy.click()},0);return}
   if(d.theme){if(d.theme==='system'){delete document.documentElement.dataset.theme;localStorage.removeItem('kpz-theme')}else{document.documentElement.dataset.theme=d.theme;store('kpz-theme',d.theme)}show('settings');return}
   if(d.setting){settingsSection=d.setting;show('settings');return}
@@ -310,6 +321,33 @@ document.addEventListener('change',e=>{if(e.target.name==='file'&&$('#previews')
 try{const t=JSON.parse(localStorage.getItem('kpz-theme'));if(t)document.documentElement.dataset.theme=t}catch{}
 document.addEventListener('click',e=>{const a=e.target.closest('a.send'),i=all().find(x=>x.id===cur);if(!a||!i)return;store('kpz-msgs',[{id:i.id,title:i.title,text:$('#note').value,via:a.dataset.base.startsWith('sms')?'SMS':'WhatsApp',date:new Date().toLocaleDateString('en-GB')},...load('kpz-msgs')].slice(0,30))});
 $('#q').addEventListener('input',()=>show('home'));
+const openPhotoLightbox=photo=>{
+  let lightbox=$('#photo-lightbox');
+  if(!lightbox){
+    lightbox=document.createElement('div');
+    lightbox.id='photo-lightbox';
+    lightbox.className='photo-lightbox';
+    lightbox.hidden=true;
+    lightbox.innerHTML='<button type="button" aria-label="Close photo viewer" data-close-photo="1">×</button><img alt="Full-size item photo">';
+    document.body.appendChild(lightbox);
+  }
+  lightbox.querySelector('img').src=photo;
+  lightbox.hidden=false;
+  document.body.style.overflow='hidden';
+};
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-close-photo]')){
+    const lightbox=$('#photo-lightbox');
+    if(lightbox)lightbox.hidden=true;
+    document.body.style.overflow='';
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const lightbox=$('#photo-lightbox');
+    if(lightbox&&!lightbox.hidden){lightbox.hidden=true;document.body.style.overflow=''}
+  }
+});
 const authForm=()=>{
   const names=nameParts(me.name);
   return `<h2>${creatingAccount?'Create your account':((me.joined||me.hash)?'Log in':'Create your account')}</h2><form id="auth">${creatingAccount||!(me.joined||me.hash)?`<input name="firstName" placeholder="First name" aria-label="First name" required maxlength="40" value="${esc(names.firstName)}"><input name="surname" placeholder="Surname" aria-label="Surname" required maxlength="40" value="${esc(names.surname)}">`:''}<input name="phone" type="tel" placeholder="024 000 0000" aria-label="Ghana phone number" required inputmode="tel" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})"><button class="main">${creatingAccount||!(me.joined||me.hash)?'Create account':'Log in'}</button><p id="msg" role="status"></p>${!creatingAccount&&(me.joined||me.hash)?'<button type="button" data-create-account="1">Create new account</button>':''}</form>`;
