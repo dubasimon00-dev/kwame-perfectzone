@@ -82,6 +82,13 @@ button.buy-button:disabled{cursor:not-allowed;filter:grayscale(.35);opacity:.65;
 .photo-lightbox[hidden]{display:none}
 .photo-lightbox img{max-width:min(92vw,900px);max-height:82vh;border-radius:16px;object-fit:contain;box-shadow:0 20px 60px #0008}
 .photo-lightbox button{position:absolute;top:18px;right:18px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;color:#17183a;font-size:1.35rem;line-height:44px;box-shadow:0 6px 18px #0005}
+.account-modal-backdrop{position:fixed;z-index:1200;inset:0;display:grid;place-items:center;padding:18px;background:rgba(10,11,30,.72);backdrop-filter:blur(8px)}
+.account-modal-backdrop[hidden]{display:none}
+.account-modal{position:relative;width:min(92vw,520px);max-height:88vh;overflow:auto;padding:22px;border:1px solid rgba(242,183,5,.55);border-radius:22px;background:var(--card);box-shadow:0 24px 60px #0006}
+.account-modal h2{margin:0 0 14px}
+.account-modal form{display:grid;gap:10px}
+.account-modal input{border-width:2px}
+.account-modal-close{position:absolute!important;top:10px;right:10px;width:38px!important;height:38px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--bg)!important;color:var(--ink)!important;line-height:38px!important}
 .photo-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .photo-thumb{padding:0!important;border:2px solid var(--line)!important;border-radius:14px!important;overflow:hidden;background:var(--line)!important}
 .photo-thumb img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
@@ -146,7 +153,7 @@ function show(t=tab){
   const messagesButton=document.querySelector('nav button[data-tab="messages"]');
   if(messagesButton)messagesButton.hidden=true;
   $('#q').hidden=t!=='home';
-  if(!me.in&&['sell','mine','profile'].includes(t)){view.innerHTML=authForm();scrollTo(0,0);return}
+  if(!me.in&&['profile'].includes(t)){openAccountModal();return}
   if(t==='home'){
     const q=$('#q').value.toLowerCase();
     view.innerHTML=`<div class="chips">${['All',...Object.keys(cats)].map(c=>`<button data-cat="${c}" class="${c===cat?'on':''}">${c}</button>`).join('')}</div><select id="where" aria-label="Where do you want items from?" style="margin-bottom:10px">${['All Ghana',...regions].map(r=>`<option ${r===where?'selected':''}>${r}</option>`).join('')}</select><select id="sort" aria-label="Sort items" style="margin-bottom:10px">${[['new','Newest first'],['low','Price: low to high'],['high','Price: high to low']].map(([v,l])=>`<option value="${v}" ${v===sort?'selected':''}>${l}</option>`).join('')}</select>`+grid(all().filter(i=>(where==='All Ghana'||i.region===where)&&(cat==='All'||i.cat===cat)&&(i.title+' '+i.place).toLowerCase().includes(q)).sort((a,b)=>sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:0),'No items match. Try another word or category.')+'<h2>Trending items</h2>'+grid(all().filter(i=>!i.sold&&(where==='All Ghana'||i.region===where)).sort((a,b)=>(views[b.id]||0)-(views[a.id]||0)).slice(0,4),'No trending items yet.');
@@ -217,7 +224,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(d.logout){me.in=false;creatingAccount=false;store('kpz-me',me);show(tab==='profile'?'home':'settings');return}
-  if(d.createAccount){creatingAccount=true;view.innerHTML=authForm();scrollTo(0,0);return}
+  if(d.createAccount){creatingAccount=true;openAccountModal();return}
   if(d.sendAdmin){
     const note=$('#admin-note');
     const text=note?.value.trim();
@@ -289,10 +296,11 @@ async function send(target){
         if(!store('kpz-pending-accounts',pending)){msg.textContent='Account request could not be saved on this device.';return}
         waitingApprovalPhone=phone;
         creatingAccount=false;
-        view.innerHTML=`<h2>Account submitted</h2><p>Your account is waiting for admin approval.</p><p id="approval-status" role="status">Checking approval automatically...</p><button type="button" data-tab="home">Back to Home</button>`;
+        $('#account-modal-content').innerHTML=`<h2>Account submitted</h2><p>Your account is waiting for admin approval.</p><p id="approval-status" role="status">Checking approval automatically...</p><button type="button" class="main" data-close-account="1">Close</button>`;
         return;
       }
       show('profile');
+      closeAccountModal();
     }catch{msg.textContent='Login could not be saved on this device.'}
     return;
   }
@@ -381,6 +389,30 @@ const authForm=()=>{
   const names=nameParts(me.name);
   return `<h2>${creatingAccount?'Create your account':'Log in'}</h2><form id="auth">${creatingAccount?`<input name="firstName" placeholder="First name" aria-label="First name" required maxlength="40" value="${esc(names.firstName)}"><input name="surname" placeholder="Surname" aria-label="Surname" required maxlength="40" value="${esc(names.surname)}">`:''}<input name="phone" type="tel" placeholder="024 000 0000" aria-label="Ghana phone number" required inputmode="tel" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})"><input name="password" type="password" minlength="8" placeholder="Password" aria-label="Password" required>${creatingAccount?'<input name="confirmPassword" type="password" minlength="8" placeholder="Confirm password" aria-label="Confirm password" required>':''}<button class="main">${creatingAccount?'Create account':'Log in'}</button><p id="msg" role="status"></p>${!creatingAccount&&me.joined?'<button type="button" data-create-account="1">Create new account</button>':''}</form>`;
 };
+const openAccountModal=()=>{
+  let backdrop=$('#account-modal');
+  if(!backdrop){
+    backdrop=document.createElement('div');
+    backdrop.id='account-modal';
+    backdrop.className='account-modal-backdrop';
+    backdrop.hidden=true;
+    backdrop.innerHTML='<section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title"><button type="button" class="account-modal-close" data-close-account="1" aria-label="Close">×</button><div id="account-modal-content"></div></section>';
+    document.body.appendChild(backdrop);
+  }
+  $('#account-modal-content').innerHTML=authForm();
+  backdrop.hidden=false;
+  document.body.style.overflow='hidden';
+  const firstInput=$('#account-modal-content input');
+  if(firstInput)setTimeout(()=>firstInput.focus(),0);
+};
+const closeAccountModal=()=>{
+  const backdrop=$('#account-modal');
+  if(backdrop)backdrop.hidden=true;
+  document.body.style.overflow='';
+};
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-close-account]')||e.target.id==='account-modal')closeAccountModal();
+});
 show('home');
 async function loadLiveListings(){
   try{
