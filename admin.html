@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kwame PerfectZone Admin</title>
+<style>
+:root{--bg:#eef3ef;--card:#fff;--ink:#17183a;--soft:#62647f;--green:#13804b;--gold:#f2b705;--line:#dfe1ee;--red:#d63a30}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+.shell{max-width:980px;margin:auto;padding:18px 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding:16px 18px;border-radius:16px;background:var(--green);color:#fff}
+h1,h2,h3{margin:0}h1{font-size:1.35rem}h2{font-size:1.2rem}
+button,input,select{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--ink);font-weight:700}
+button.primary{border-color:var(--green);background:var(--green);color:#fff}
+button.danger{border-color:var(--red);color:var(--red)}
+button:disabled{cursor:not-allowed;opacity:.55}
+input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.metric{font-size:1.8rem;font-weight:800;color:var(--green)}
+.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.tabs button{white-space:nowrap}.tabs button.on{background:var(--gold);border-color:var(--gold)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.82rem;color:var(--soft)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{padding:7px 9px;font-size:.82rem}
+.login{max-width:420px;margin:10vh auto}
+.login form{display:grid;gap:10px}
+.notice{color:var(--soft);font-size:.82rem}
+#msg{min-height:22px}
+.hidden{display:none!important}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.shell{padding:10px}header{align-items:flex-start}.tabs button{flex:1}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header>
+  <div><h1>Kwame PerfectZone</h1><small>Administration</small></div>
+  <button id="logout" class="hidden">Log out</button>
+</header>
+
+<section id="setup" class="card login hidden">
+  <h2>Set up admin access</h2>
+  <p class="notice">This creates a local admin account for this browser and domain.</p>
+  <form id="setup-form">
+    <input name="name" placeholder="Admin name" aria-label="Admin name" required maxlength="40">
+    <input name="password" type="password" placeholder="Create password" aria-label="Create password" required minlength="8">
+    <button class="primary">Create admin account</button>
+  </form>
+  <p id="setup-msg" role="status"></p>
+</section>
+
+<section id="login" class="card login hidden">
+  <h2>Admin sign in</h2>
+  <form id="login-form">
+    <input name="password" type="password" placeholder="Password" aria-label="Password" required>
+    <button class="primary">Sign in</button>
+  </form>
+  <p id="login-msg" role="status"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+  <div class="grid">
+    <div class="card"><small>Listings</small><div class="metric" id="listing-count">0</div></div>
+    <div class="card"><small>Accounts</small><div class="metric" id="account-count">0</div></div>
+    <div class="card"><small>Messages</small><div class="metric" id="message-count">0</div></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="on" data-view="listings">Listings</button>
+    <button data-view="accounts">Accounts</button>
+    <button data-view="messages">Messages</button>
+  </div>
+  <div id="view"></div>
+  <p id="msg" role="status"></p>
+</section>
+</main>
+<script>
+const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+const store=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const sha=async value=>{const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+let view='listings';
+
+function items(){return load('kpz-items',[])}
+function account(){return load('kpz-me',{})}
+function messages(){return load('kpz-msgs',[])}
+
+function render(){
+  const listings=items();
+  const savedAccount=account();
+  document.querySelector('#listing-count').textContent=listings.length;
+  document.querySelector('#account-count').textContent=savedAccount.joined?1:0;
+  document.querySelector('#message-count').textContent=messages().length;
+  document.querySelectorAll('.tabs button').forEach(button=>button.classList.toggle('on',button.dataset.view===view));
+  if(view==='listings')renderListings(listings);
+  if(view==='accounts')renderAccounts(savedAccount);
+  if(view==='messages')renderMessages();
+}
+
+function renderListings(listings){
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Listings</h2><div class="table-wrap"><table><thead><tr><th>Item</th><th>Seller</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${listings.length?listings.map((item,index)=>`<tr><td><b>${esc(item.title)}</b><br><small>${esc(item.place||item.region||'')}</small></td><td>${esc(item.seller||'Unknown')}</td><td>GH₵ ${Number(item.price||0).toLocaleString()}</td><td>${item.sold?'Sold':'Active'}</td><td><div class="actions"><button data-listing-action="sold" data-index="${index}">${item.sold?'Restore':'Mark sold'}</button><button class="danger" data-listing-action="delete" data-index="${index}">Delete</button></div></td></tr>`).join(''):'<tr><td colspan="5">No listings found.</td></tr>'}</tbody></table></div></div>`;
+}
+
+function renderAccounts(savedAccount){
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Accounts</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead><tbody>${savedAccount.joined?`<tr><td>${esc(savedAccount.name||'Unknown')}</td><td>${esc(savedAccount.phone||'-')}</td><td>${savedAccount.in?'Signed in':'Signed out'}</td><td><div class="actions"><button data-account-action="logout">Log out user</button><button class="danger" data-account-action="delete">Delete account</button></div></td></tr>`:'<tr><td colspan="4">No account found.</td></tr>'}</tbody></table></div></div>`;
+}
+
+function renderMessages(){
+  const rows=messages();
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Messages</h2><div class="table-wrap"><table><thead><tr><th>Listing</th><th>Via</th><th>Date</th><th>Message</th></tr></thead><tbody>${rows.length?rows.map(row=>`<tr><td>${esc(row.title)}</td><td>${esc(row.via)}</td><td>${esc(row.date)}</td><td>${esc(row.text)}</td></tr>`).join(''):'<tr><td colspan="4">No messages found.</td></tr>'}</tbody></table></div></div>`;
+}
+
+document.querySelectorAll('.tabs button').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;render()}));
+
+document.querySelector('#view').addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.dataset.listingAction){
+    const index=Number(button.dataset.index),listing=items();
+    if(button.dataset.listingAction==='delete'){
+      listing.splice(index,1);
+      store('kpz-items',listing);
+      document.querySelector('#msg').textContent='Listing deleted.';
+    }else{
+      listing[index].sold=!listing[index].sold;
+      store('kpz-items',listing);
+      document.querySelector('#msg').textContent='Listing status updated.';
+    }
+    render();
+  }
+  if(button.dataset.accountAction){
+    const accountData=account();
+    if(button.dataset.accountAction==='logout')accountData.in=false;
+    else localStorage.removeItem('kpz-me');
+    if(button.dataset.accountAction==='logout')store('kpz-me',accountData);
+    document.querySelector('#msg').textContent=button.dataset.accountAction==='delete'?'Account deleted.':'User signed out.';
+    render();
+  }
+});
+
+document.querySelector('#setup-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(event.target),password=String(form.get('password'));
+  store('kpz-admin',{name:String(form.get('name')).trim(),passwordHash:await sha(password)});
+  sessionStorage.setItem('kpz-admin-session','active');
+  showDashboard();
+});
+document.querySelector('#login-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const password=String(new FormData(event.target).get('password'));
+  const saved=load('kpz-admin',null);
+  if(saved&&saved.passwordHash===await sha(password)){
+    sessionStorage.setItem('kpz-admin-session','active');
+    showDashboard();
+  }else document.querySelector('#login-msg').textContent='Incorrect password.';
+});
+document.querySelector('#logout').addEventListener('click',()=>{sessionStorage.removeItem('kpz-admin-session');showAuth()});
+
+function showDashboard(){
+  document.querySelector('#setup').classList.add('hidden');
+  document.querySelector('#login').classList.add('hidden');
+  document.querySelector('#dashboard').classList.remove('hidden');
+  document.querySelector('#logout').classList.remove('hidden');
+  render();
+}
+function showAuth(){
+  document.querySelector('#dashboard').classList.add('hidden');
+  document.querySelector('#logout').classList.add('hidden');
+  const saved=load('kpz-admin',null);
+  document.querySelector('#setup').classList.toggle('hidden',!!saved);
+  document.querySelector('#login').classList.toggle('hidden',!saved);
+}
+showAuth();
+if(sessionStorage.getItem('kpz-admin-session')==='active')showDashboard();
+</script>
+</body>
+</html>
