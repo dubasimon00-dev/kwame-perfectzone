@@ -28,12 +28,18 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-
 th{font-size:.82rem;color:var(--soft)}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .actions button{padding:7px 9px;font-size:.82rem}
+.dashboard-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}
+.publish-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.publish-form textarea{resize:vertical;min-height:82px;width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+.publish-form .wide{grid-column:1/-1}
+.publish-form button{width:max-content}
 .login{max-width:420px;margin:10vh auto}
 .login form{display:grid;gap:10px}
 .notice{color:var(--soft);font-size:.82rem}
 #msg{min-height:22px}
 .hidden{display:none!important}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.shell{padding:10px}header{align-items:flex-start}.tabs button{flex:1}}
+@media(max-width:720px){.publish-form{grid-template-columns:1fr}.publish-form .wide{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -74,6 +80,18 @@ th{font-size:.82rem;color:var(--soft)}
     <button data-view="accounts">Accounts</button>
     <button data-view="messages">Messages</button>
   </div>
+  <div class="dashboard-toolbar"><button id="publish-toggle" class="primary">Publish item</button></div>
+  <form id="publish-form" class="card publish-form hidden">
+    <input name="title" placeholder="Item title" aria-label="Item title" required maxlength="60">
+    <input name="price" type="number" min="1" placeholder="Price in GH₵" aria-label="Price" required>
+    <input name="cat" placeholder="Category" aria-label="Category" required maxlength="30">
+    <input name="place" placeholder="Town or location" aria-label="Town or location" required maxlength="30">
+    <input name="seller" placeholder="Seller name" aria-label="Seller name" maxlength="40">
+    <input name="phone" type="tel" placeholder="Phone number" aria-label="Phone number" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})">
+    <textarea class="wide" name="desc" placeholder="Description" aria-label="Description" rows="3" maxlength="500"></textarea>
+    <button type="submit" class="primary">Publish for users</button>
+    <button type="button" id="publish-cancel">Cancel</button>
+  </form>
   <div id="view"></div>
   <p id="msg" role="status"></p>
 </section>
@@ -103,7 +121,7 @@ function render(){
 }
 
 function renderListings(listings){
-  document.querySelector('#view').innerHTML=`<div class="card"><h2>Listings</h2><div class="table-wrap"><table><thead><tr><th>Item</th><th>Seller</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${listings.length?listings.map((item,index)=>`<tr><td><b>${esc(item.title)}</b><br><small>${esc(item.place||item.region||'')}</small></td><td>${esc(item.seller||'Unknown')}</td><td>GH₵ ${Number(item.price||0).toLocaleString()}</td><td>${item.sold?'Sold':'Active'}</td><td><div class="actions"><button data-listing-action="sold" data-index="${index}">${item.sold?'Restore':'Mark sold'}</button><button class="danger" data-listing-action="delete" data-index="${index}">Delete</button></div></td></tr>`).join(''):'<tr><td colspan="5">No listings found.</td></tr>'}</tbody></table></div></div>`;
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Listings</h2><div class="table-wrap"><table><thead><tr><th>Item</th><th>Seller</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>${listings.length?listings.map((item,index)=>`<tr><td><b>${esc(item.title)}</b><br><small>${esc(item.place||item.region||'')}</small></td><td>${esc(item.seller||'Unknown')}</td><td>GH₵ ${Number(item.price||0).toLocaleString()}</td><td>${item.draft?'Draft':'Published'}${item.sold?', Sold':''}</td><td><div class="actions"><button data-listing-action="${item.draft?'publish':'unpublish'}" data-index="${index}">${item.draft?'Publish':'Unpublish'}</button><button data-listing-action="sold" data-index="${index}">${item.sold?'Restore':'Mark sold'}</button><button class="danger" data-listing-action="delete" data-index="${index}">Delete</button></div></td></tr>`).join(''):'<tr><td colspan="5">No listings found.</td></tr>'}</tbody></table></div></div>`;
 }
 
 function renderAccounts(savedAccount){
@@ -116,6 +134,42 @@ function renderMessages(){
 }
 
 document.querySelectorAll('.tabs button').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;render()}));
+
+const publishForm=document.querySelector('#publish-form');
+document.querySelector('#publish-toggle').addEventListener('click',()=>{
+  publishForm.classList.toggle('hidden');
+  document.querySelector('#publish-toggle').textContent=publishForm.classList.contains('hidden')?'Publish item':'Close form';
+});
+document.querySelector('#publish-cancel').addEventListener('click',()=>{
+  publishForm.reset();
+  publishForm.classList.add('hidden');
+  document.querySelector('#publish-toggle').textContent='Publish item';
+});
+publishForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  const data=new FormData(publishForm);
+  const listing={
+    id:'u'+Date.now(),
+    title:String(data.get('title')).trim(),
+    price:Number(data.get('price')),
+    cat:String(data.get('cat')).trim(),
+    place:String(data.get('place')).trim(),
+    seller:String(data.get('seller')).trim()||'Kwame PerfectZone',
+    phone:String(data.get('phone')).replace(/\s/g,''),
+    desc:String(data.get('desc')).trim(),
+    draft:false,
+    sold:false
+  };
+  if(!listing.title||!listing.place||listing.price<1)return;
+  const listings=items();
+  listings.unshift(listing);
+  store('kpz-items',listings);
+  publishForm.reset();
+  publishForm.classList.add('hidden');
+  document.querySelector('#publish-toggle').textContent='Publish item';
+  document.querySelector('#msg').textContent='Item published for users.';
+  render();
+});
 
 document.querySelector('#view').addEventListener('click',event=>{
   const button=event.target.closest('button');
@@ -133,6 +187,10 @@ document.querySelector('#view').addEventListener('click',event=>{
       listing.splice(index,1);
       store('kpz-items',listing);
       document.querySelector('#msg').textContent='Listing deleted.';
+    }else if(button.dataset.listingAction==='publish'||button.dataset.listingAction==='unpublish'){
+      listing[index].draft=button.dataset.listingAction==='unpublish';
+      store('kpz-items',listing);
+      document.querySelector('#msg').textContent=listing[index].draft?'Listing moved to drafts.':'Listing published for users.';
     }else{
       listing[index].sold=!listing[index].sold;
       store('kpz-items',listing);

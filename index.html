@@ -113,7 +113,7 @@ const nameParts=name=>{
   return {firstName:me.firstName||parts[0]||'',surname:me.surname||(parts.slice(1).join(' '))||''};
 };
 const pic=i=>i.photo?`<img class="pic" src="${esc(i.photo)}" alt="">`:`<div class="pic">${cats[i.cat]}</div>`;
-const all=()=>[...mine,...samples];
+const all=()=>[...mine.filter(i=>i.draft!==true),...samples];
 const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<button class="item" data-id="${i.id}">${pic(i)}<div><b class="price">GH₵ ${i.price.toLocaleString()}</b>${esc(i.title)}<br><small>${esc(i.place)}${i.cond?', '+esc(i.cond):''}${i.sample?', sample':''}${i.sold?', SOLD':''}</small></div></button>`).join('')}</div>`:`<p>${empty}</p>`;
 function show(t=tab){
   tab=t;cur=null;
