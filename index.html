@@ -154,6 +154,7 @@ const all=()=>{
 const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<div class="item buy-card" data-id="${i.id}"><button class="item-detail" data-id="${i.id}" style="border:0;border-radius:0;padding:0;width:100%;text-align:left">${pic(i)}<div style="padding:8px 10px"><b class="price">GH₵ ${i.price.toLocaleString()}</b>${esc(i.title)}<br><small>${esc(i.place)}${i.cond?', '+esc(i.cond):''}${i.sample?', sample':''}${i.sold?', SOLD':''}</small></div></button>${i.photo?`<button type="button" class="item-photo-button" data-view-photo="${esc(i.photo)}" aria-label="View ${esc(i.title||'item')} photo">View photo</button>`:''}<button type="button" class="item-buy-button" data-card-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'Buy · GH₵ '+i.price.toLocaleString()}</button></div>`).join('')}</div>`:`<p>${empty}</p>`;
 function show(t=tab){
   tab=t;cur=null;
+  if(location.hash!==`#${t}`)history.pushState({view:t,cur:null},'',`#${t}`);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const messagesButton=document.querySelector('nav button[data-tab="messages"]');
   if(messagesButton)messagesButton.hidden=true;
@@ -198,6 +199,7 @@ function show(t=tab){
 }
 function detail(id){
   cur=id;
+  if(location.hash!==`#item=${encodeURIComponent(id)}`)history.pushState({view:tab,cur:id},'',`#item=${encodeURIComponent(id)}`);
   views[id]=(views[id]||0)+1;store('kpz-views',views);
   const i=all().find(x=>x.id===id);if(!i)return;let p=(i.phone||'').replace(/\D/g,'');if(p[0]==='0')p='233'+p.slice(1);
   $('#q').hidden=true;
@@ -333,7 +335,16 @@ async function send(target){
 let sort='new',where='All Ghana',past=[],cur=null,views={...load('kpz-views')};
 const regions=['Ahafo','Ashanti','Bono','Bono East','Central','Eastern','Greater Accra','North East','Northern','Oti','Savannah','Upper East','Upper West','Volta','Western','Western North'];
 document.addEventListener('change',e=>{if(e.target.id==='where'){where=e.target.value;show('home')}});
-function back(){const p=past.pop();if(!p){show(tab);return}tab=p.tab;if(p.cur&&all().some(x=>x.id===p.cur))detail(p.cur);else{show(p.tab);scrollTo(0,p.y)}}
+function back(){
+  if(location.hash&&location.hash.startsWith('#'))history.back();
+  else{
+    const p=past.pop();
+    if(!p){show('home');return}
+    tab=p.tab;
+    if(p.cur&&all().some(x=>x.id===p.cur))detail(p.cur);
+    else{show(p.tab);scrollTo(0,p.y)}
+  }
+}
 const checkWaitingApproval=(status,phone)=>{
   if(!waitingApprovalPhone)return;
   if(status==='approve'||status==='reject'){
@@ -359,6 +370,13 @@ setInterval(()=>{
   if(waitingApprovalPhone)checkWaitingApproval();
 },2000);
 document.addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.value;show('home')}});
+const restoreFromHash=()=>{
+  const hash=decodeURIComponent(location.hash.slice(1));
+  if(hash.startsWith('item=')){const id=hash.slice(5);if(all().some(item=>item.id===id))detail(id);return}
+  if(['home','messages','profile','settings'].includes(hash)){show(hash);return}
+  show('home');
+};
+window.addEventListener('popstate',restoreFromHash);
 const hello=i=>`Hello, is your ${i.title} still available?`;
 document.addEventListener('input',e=>{if(e.target.id==='note')document.querySelectorAll('a.send').forEach(a=>a.href=a.dataset.base+encodeURIComponent(e.target.value))});
 document.addEventListener('change',e=>{if(e.target.name==='file'&&$('#previews'))$('#previews').innerHTML=[...e.target.files].slice(0,4).map(x=>`<img src="${URL.createObjectURL(x)}" alt="Chosen photo" style="width:23%;aspect-ratio:1;object-fit:cover;border-radius:8px">`).join('')});
