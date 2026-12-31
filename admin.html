@@ -83,6 +83,7 @@ const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fa
 const store=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const sha=async value=>{const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const fixedAdminPasswordHash='c5f011b4b1fce43e38aa776d1430cab5067085a85e155f2fa678f03e78eae7ef';
 let view='listings';
 
 function items(){return load('kpz-items',[])}
@@ -152,8 +153,7 @@ document.querySelector('#setup-form').addEventListener('submit',async event=>{
 document.querySelector('#login-form').addEventListener('submit',async event=>{
   event.preventDefault();
   const password=String(new FormData(event.target).get('password'));
-  const saved=load('kpz-admin',null);
-  if(saved&&saved.passwordHash===await sha(password)){
+  if(await sha(password)===fixedAdminPasswordHash){
     sessionStorage.setItem('kpz-admin-session','active');
     showDashboard();
   }else document.querySelector('#login-msg').textContent='Incorrect password.';
@@ -172,9 +172,8 @@ function showAuth(){
   localStorage.removeItem('kpz-admin-active');
   document.querySelector('#dashboard').classList.add('hidden');
   document.querySelector('#logout').classList.add('hidden');
-  const saved=load('kpz-admin',null);
-  document.querySelector('#setup').classList.toggle('hidden',!!saved);
-  document.querySelector('#login').classList.toggle('hidden',!saved);
+  document.querySelector('#setup').classList.add('hidden');
+  document.querySelector('#login').classList.remove('hidden');
 }
 showAuth();
 if(sessionStorage.getItem('kpz-admin-session')==='active')showDashboard();
