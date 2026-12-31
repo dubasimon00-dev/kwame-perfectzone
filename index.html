@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kwame PerfectZone</title>
+<meta name="claude:search" content="Kwame PerfectZone is a phone-style marketplace app prototype. People browse and search items, save favourites and post their own items with a photo and price. It has an indigo and gold look.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#17183a;--soft:#62647f;--brand:#13804b;--gold:#f2b705;--line:#dfe1ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101126;--card:#1a1c3a;--ink:#f1f1fb;--soft:#abadc9;--line:#30325a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101126;--card:#1a1c3a;--ink:#f1f1fb;--soft:#abadc9;--line:#30325a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:0 14px 90px}
+header{background:var(--brand);color:#fff;margin:0 -14px;padding:18px 14px 14px;border-bottom:8px solid;border-image:repeating-linear-gradient(90deg,#f2b705 0 24px,#13804b 24px 40px,#c8352b 40px 52px) 8}
+h1,h2{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0}
+h1{font-size:1.7rem;font-weight:800}h2{font-size:1.25rem;margin:16px 0 10px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;width:100%}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--gold)}
+header input{margin-top:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.chips button{width:auto;white-space:nowrap;border-radius:99px;padding:7px 14px}
+button.on,.main{background:var(--gold);border-color:var(--gold);color:#17183a;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item{padding:0;overflow:hidden;text-align:left}
+.pic{display:grid;place-items:center;aspect-ratio:4/3;background:var(--line);font-size:3rem;width:100%;object-fit:cover}
+.item div:last-child{padding:8px 10px}
+b.price{display:block;font-size:1.1rem}small{color:var(--soft)}
+form,.stack{display:grid;gap:10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+a.btn{display:block;text-align:center;padding:12px;border-radius:10px;text-decoration:none;background:var(--gold);color:#17183a;font-weight:700}
+button:not(.item){border-radius:99px;font-weight:700;border:2px solid var(--line);transition:transform .1s}
+button:active,a.btn:active{transform:scale(.96)}
+button.main,button.on{border-color:var(--gold);background:linear-gradient(#ffd14a,#f2b705);box-shadow:0 3px 0 #a87d00;color:#17183a}
+button.main{width:345px}
+.chips{padding-bottom:16px}
+nav button{border-color:transparent!important;box-shadow:none!important;font-size:.8rem;padding:6px 2px}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border:0!important;border-radius:14px!important;background:transparent!important;box-shadow:none!important;color:var(--soft);font-size:.72rem;line-height:1.1;transition:color .15s,background .15s,transform .15s}
+nav button::before{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:1.05rem;line-height:28px}
+nav button.on{background:rgba(242,183,5,.18)!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(242,183,5,.3)!important;color:var(--ink)}
+nav button.on::before{width:32px;height:32px;border:2px solid var(--ink);background-color:var(--gold);background-size:20px;box-shadow:0 4px 10px rgba(168,125,0,.28)}
+[data-tab=home]::before{content:'';background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11.5 12 3l9 8.5v8a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-5v6h-5A1.5 1.5 0 0 1 3 19.5z' fill='%2317183a'/%3E%3Cpath d='M9.5 21v-6h5v6z' fill='%23f2b705'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:17px}
+[data-tab=sell]::before{content:'➕'}[data-tab=messages]::before{content:'💬'}[data-tab=mine]::before{content:'📦'}[data-tab=profile]::before{content:'👤'}
+[data-tab=settings]::before{content:'⚙️'}
+main [data-tab]::before{content:none}
+main{padding-bottom:110px}
+.settings{display:grid;gap:10px}
+.setting-card{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.setting-card.account-card{margin-top:64px;padding:20px 14px;background:linear-gradient(135deg,#13804b,#0c6238);border-color:#13804b;color:#fff}
+.setting-card.account-card p{margin:32px 0 12px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.setting-row:last-child{border-bottom:0;padding-bottom:0}
+.setting-row .setting-copy{display:grid;gap:2px;min-width:0}
+.setting-row button{width:auto;white-space:nowrap;padding:8px 12px}
+.setting-row .toggle{width:54px;height:30px;padding:3px;border-radius:99px;border:0;background:var(--line)}
+.setting-row .toggle::after{content:'';display:block;width:24px;height:24px;border-radius:50%;background:var(--card);box-shadow:0 2px 6px #0002;transition:transform .15s}
+.setting-row .toggle.on{background:#13804b}
+.setting-row .toggle.on::after{transform:translateX(24px)}
+.setting-card.account-card button{transition:transform .15s,box-shadow .15s,background .15s,border-color .15s}
+.setting-card.account-card button:hover{transform:translateY(-2px);box-shadow:0 6px 14px #0002}
+.setting-card.account-card button:active{transform:translateY(1px) scale(.97);box-shadow:none}
+.setting-card.account-card button[data-logout]{background:linear-gradient(135deg,var(--card),var(--bg));border-color:var(--line);font-weight:700}
+@keyframes clear-pulse{from{box-shadow:0 0 0 0 rgba(214,58,48,.35)}to{box-shadow:0 0 0 7px rgba(214,58,48,0)}}
+.theme-options{display:flex;gap:8px}
+.theme-options button{flex:1;min-width:0}
+button[data-del]{color:#d63a30;border-color:#d63a30}
+a.btn{border-radius:99px;box-shadow:0 3px 0 #a87d00}
+.item{border-radius:16px;box-shadow:0 3px 10px #0002}
+input[type=file]::file-selector-button{font:inherit;font-weight:700;color:#fff;background:linear-gradient(#1a9d5e,#13804b);border:0;border-radius:99px;padding:10px 18px;margin-right:12px;box-shadow:0 3px 0 #0b5732;cursor:pointer}
+input[type=file]::file-selector-button:active{transform:scale(.96)}
+#where{background:#13804b;border-color:#13804b;color:#fff;font-weight:700}
+#where option{background:#fff;color:#17183a}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Kwame PerfectZone</h1><input id="q" type="search" placeholder="Search for phones, shoes, chairs" aria-label="Search"></header>
+<div id="view"></div>
+</main>
+<nav><button data-tab="home">Home</button><button data-tab="sell">Sell</button><button data-tab="messages">Messages</button><button data-tab="mine">My items</button><button data-tab="profile">Profile</button><button data-tab="settings">Settings</button></nav>
+<script>
+const $=s=>document.querySelector(s),view=$('#view');
+const cats={Phones:'📱',Fashion:'👟',Home:'🪑',Food:'🍍',Other:'📦'};
+const samples=[['s1','Android phone, 128 GB',1200,'Phones','Accra'],['s2','Kente cloth, 6 yards',650,'Fashion','Kumasi'],['s3','Wooden study chair',180,'Home','Tema'],['s4','Fresh pineapples, box of 10',120,'Food','Nsawam']].map(([id,title,price,cat,place])=>({id,title,price,cat,place,region:{Accra:'Greater Accra',Kumasi:'Ashanti',Tema:'Greater Accra',Nsawam:'Eastern'}[place],sample:true,desc:'Sample item to show how a listing looks.'}));
+const load=k=>{
+  try{
+    let raw=localStorage.getItem(k);
+    if(raw===null)raw=sessionStorage.getItem(k);
+    if(raw===null&&window.__memoryStore)raw=window.__memoryStore[k]||null;
+    return raw===null?[]:JSON.parse(raw);
+  }catch{return[]}
+};
+const store=(k,v)=>{
+  const serialized=JSON.stringify(v);
+  try{localStorage.setItem(k,serialized);return true}catch{}
+  try{sessionStorage.setItem(k,serialized);return true}catch{}
+  try{if(!window.__memoryStore)window.__memoryStore={};window.__memoryStore[k]=serialized;return true}catch{return false}
+};
+let mine=load('kpz-items'),saved=load('kpz-saved'),tab='home',cat='All',me={...load('kpz-me')},creatingAccount=false,settingsSection='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const normalizeGhanaPhone=phone=>{
+  const digits=String(phone||'').replace(/\D/g,'');
+  return digits.startsWith('233')&&digits.length===12?'0'+digits.slice(3):digits;
+};
+const validGhanaPhone=phone=>{
+  const normalized=normalizeGhanaPhone(phone);
+  return /^0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)\d{7}$/.test(normalized);
+};
+const nameParts=name=>{
+  const parts=String(name||'').trim().split(/\s+/).filter(Boolean);
+  return {firstName:me.firstName||parts[0]||'',surname:me.surname||(parts.slice(1).join(' '))||''};
+};
+const pic=i=>i.photo?`<img class="pic" src="${esc(i.photo)}" alt="">`:`<div class="pic">${cats[i.cat]}</div>`;
+const all=()=>[...mine,...samples];
+const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<button class="item" data-id="${i.id}">${pic(i)}<div><b class="price">GH₵ ${i.price.toLocaleString()}</b>${esc(i.title)}<br><small>${esc(i.place)}${i.cond?', '+esc(i.cond):''}${i.sample?', sample':''}${i.sold?', SOLD':''}</small></div></button>`).join('')}</div>`:`<p>${empty}</p>`;
+function show(t=tab){
+  tab=t;cur=null;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  $('#q').hidden=t!=='home';
+  if(!me.in&&['sell','mine','profile'].includes(t)){view.innerHTML=authForm();scrollTo(0,0);return}
+  if(t==='home'){
+    const q=$('#q').value.toLowerCase();
+    view.innerHTML=`<button class="main" data-tab="sell" style="margin-top:12px">+ Post an item</button><div class="chips">${['All',...Object.keys(cats)].map(c=>`<button data-cat="${c}" class="${c===cat?'on':''}">${c}</button>`).join('')}</div><select id="where" aria-label="Where do you want items from?" style="margin-bottom:10px">${['All Ghana',...regions].map(r=>`<option ${r===where?'selected':''}>${r}</option>`).join('')}</select><select id="sort" aria-label="Sort items" style="margin-bottom:10px">${[['new','Newest first'],['low','Price: low to high'],['high','Price: high to low']].map(([v,l])=>`<option value="${v}" ${v===sort?'selected':''}>${l}</option>`).join('')}</select>`+grid(all().filter(i=>(where==='All Ghana'||i.region===where)&&(cat==='All'||i.cat===cat)&&(i.title+' '+i.place).toLowerCase().includes(q)).sort((a,b)=>sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:0),'No items match. Try another word or category.')+'<h2>Trending items</h2>'+grid(all().filter(i=>!i.sold&&(where==='All Ghana'||i.region===where)).sort((a,b)=>(views[b.id]||0)-(views[a.id]||0)).slice(0,4),'No trending items yet.');
+  }else if(t==='settings'){
+    const theme=document.documentElement.dataset.theme||'system';
+    const themeButton=(value,icon,label)=>`<button type="button" data-theme="${value}" class="${theme===value?'on':''}" aria-pressed="${theme===value?'true':'false'}">${icon} ${label}</button>`;
+    const language=load('kpz-language')?.value||'English';
+    const notifications=load('kpz-notifications')?.enabled!==false;
+    const privacy=load('kpz-privacy')||{};
+    if(settingsSection==='personal'){
+      const names=nameParts(me.name);
+      view.innerHTML=`<button type="button" data-settings-back="1">← Back</button><h2>Personal Info</h2><form id="personal-settings" class="stack"><label>First name<input name="firstName" required maxlength="40" value="${esc(names.firstName)}"></label><label>Surname<input name="surname" required maxlength="40" value="${esc(names.surname)}"></label><label>Town or area<input name="place" maxlength="30" value="${esc(me.place||'')}"></label><button class="main">Save personal info</button><p id="msg" role="status"></p></form>`;
+    }else if(settingsSection==='business'){
+      view.innerHTML=`<button type="button" data-settings-back="1">← Back</button><h2>Business Info</h2><form id="business-settings" class="stack"><label>Business name<input name="businessName" maxlength="60" value="${esc(me.businessName||'')}"></label><label>Business category<input name="businessCategory" maxlength="40" value="${esc(me.businessCategory||'')}"></label><label>Business location<input name="businessLocation" maxlength="40" value="${esc(me.businessLocation||'')}"></label><button class="main">Save business info</button><p id="msg" role="status"></p></form>`;
+    }else if(settingsSection==='phone'){
+      view.innerHTML=`<button type="button" data-settings-back="1">← Back</button><h2>Phone Number</h2><form id="phone-settings" class="stack"><label>Phone number<input name="phone" type="tel" required inputmode="tel" placeholder="024 000 0000" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})" value="${esc(me.phone||'')}"></label><button class="main">Save phone number</button><p id="msg" role="status"></p></form>`;
+    }else if(settingsSection==='language'){
+      view.innerHTML=`<button type="button" data-settings-back="1">← Back</button><h2>Change Language</h2><form id="language-settings" class="stack"><label>Language<select name="language"><option ${language==='English'?'selected':''}>English</option><option ${language==='Twi'?'selected':''}>Twi</option><option ${language==='French'?'selected':''}>French</option></select></label><button class="main">Save language</button><p id="msg" role="status"></p></form>`;
+    }else if(settingsSection==='notifications'){
+      view.innerHTML=`<button type="button" data-settings-back="1">← Back</button><h2>Notifications</h2><section class="setting-card"><div class="setting-row"><div class="setting-copy"><b>Push notifications</b><small>${notifications?'Enabled':'Disabled'}</small></div><button type="button" class="toggle ${notifications?'on':''}" data-notifications="${notifications?'off':'on'}" aria-label="Toggle push notifications" aria-pressed="${notifications?'true':'false'}"></button></div></section>`;
+    }else if(settingsSection==='privacy'){
+      const profileVisible=privacy.profileVisible!==false;
+      const allowMessages=privacy.allowMessages!==false;
+      view.innerHTML=`<button type="button" data-settings-back="1">← Back</button><h2>Privacy & Security</h2><section class="setting-card"><div class="setting-row"><div class="setting-copy"><b>Public profile</b><small>${profileVisible?'Visible to buyers':'Hidden from buyers'}</small></div><button type="button" class="toggle ${profileVisible?'on':''}" data-privacy="profileVisible" aria-label="Toggle public profile" aria-pressed="${profileVisible?'true':'false'}"></button></div><div class="setting-row"><div class="setting-copy"><b>Allow messages</b><small>${allowMessages?'Buyers can contact you':'Messaging is disabled'}</small></div><button type="button" class="toggle ${allowMessages?'on':''}" data-privacy="allowMessages" aria-label="Toggle buyer messages" aria-pressed="${allowMessages?'true':'false'}"></button></div></section>`;
+    }else if(settingsSection==='support'){
+      view.innerHTML=`<button type="button" data-settings-back="1">← Back</button><h2>Help & Support</h2><section class="setting-card"><div class="setting-row"><div class="setting-copy"><b>Safety guide</b><small>Meet buyers in public and check items before payment</small></div></div><div class="setting-row"><div class="setting-copy"><b>Report a problem</b><small>Report an item or suspicious activity</small></div><button type="button" data-support="report">Open</button></div></section>`;
+    }else{
+      view.innerHTML=`<h2>Settings</h2><div class="settings"><section class="setting-card"><b>Profile & Account</b><div class="setting-row"><div class="setting-copy"><b>Personal Info</b><small>${esc(me.name||'Not set')}${me.place?', '+esc(me.place):''}</small></div><button type="button" data-setting="personal">Edit</button></div><div class="setting-row"><div class="setting-copy"><b>Business Info</b><small>${esc(me.businessName||me.businessCategory||'Not set')}</small></div><button type="button" data-setting="business">Manage</button></div><div class="setting-row"><div class="setting-copy"><b>Phone Number</b><small>${esc(me.phone||'Not set')}</small></div><button type="button" data-setting="phone">Change</button></div><div class="setting-row"><div class="setting-copy"><b>Privacy & Security</b><small>Profile visibility and contact permissions</small></div><button type="button" data-setting="privacy">Manage</button></div><div class="setting-row"><div class="setting-copy"><b>Help & Support</b><small>Safety and problem reporting</small></div><button type="button" data-setting="support">Open</button></div></section><section class="setting-card"><b>Preferences</b><div class="theme-options">${themeButton('light','☀️','Light')}${themeButton('dark','🌙','Dark')}${themeButton('system','🖥️','System')}</div><div class="setting-row"><div class="setting-copy"><b>Change Language</b><small>${esc(language)}</small></div><button type="button" data-setting="language">Change</button></div><div class="setting-row"><div class="setting-copy"><b>Manage Notifications</b><small>${notifications?'Enabled':'Disabled'}</small></div><button type="button" data-setting="notifications">Manage</button></div></section><section class="setting-card account-card"><b>Account</b><p>${me.in?`Signed in as ${esc(me.name||me.phone||'User')}`:'No account signed in'}</p>${me.in?'':'<button type="button" data-create-account="1">Create account</button>'}${me.in?'<button type="button" data-logout="1">Log out</button>':''}</section></div>`;
+    }
+  }else if(t==='profile'){const names=nameParts(me.name);view.innerHTML=`<h2>My profile</h2><p>You are logged in as ${esc(me.name||'')}.</p><form id="prof">${me.photo?`<img src="${esc(me.photo)}" alt="Your photo" style="width:96px;height:96px;border-radius:50%;object-fit:cover">`:''}<label>First name<input name="firstName" required maxlength="40" value="${esc(names.firstName)}"></label><label>Surname<input name="surname" required maxlength="40" value="${esc(names.surname)}"></label><label>Phone number<input name="phone" type="tel" required inputmode="tel" placeholder="024 000 0000" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})" value="${esc(me.phone||'')}"></label><label>Town or area<input name="place" required maxlength="30" value="${esc(me.place||'')}"></label><label>Profile photo (optional)<input name="file" type="file" accept="image/*"></label><button class="main">Save profile</button><p id="msg" role="status"></p><small>You have ${mine.length} item(s) listed.</small><button type="button" data-logout="1">Log out</button></form>`;}
+  else if(t==='messages'){const m=load('kpz-msgs');view.innerHTML='<h2>Messages</h2>'+(m.length?`<div class="stack">${m.map(x=>`<button data-id="${esc(x.id)}" style="text-align:left">${esc(x.title)}<br><small>${esc(x.via)}, ${esc(x.date)}</small><br>${esc(x.text)}</button>`).join('')}</div>`:'<p>No messages yet. Open a seller’s item and write to them. Replies arrive in WhatsApp or SMS.</p>');}
+  else if(t==='mine')view.innerHTML='<h2>My items</h2>'+grid(mine,'You have nothing for sale yet. Tap Sell to post an item.');
+  else view.innerHTML=`<h2>Sell an item</h2><form><input name="title" placeholder="What are you selling?" required maxlength="60"><input name="price" type="number" min="1" placeholder="Price in GH₵" required><select name="cond" aria-label="Condition"><option>Used</option><option>New</option></select><select name="cat">${Object.keys(cats).map(c=>`<option>${c}</option>`).join('')}</select><select name="region" aria-label="Region" required><option value="">Choose your region</option>${regions.map(r=>`<option>${r}</option>`).join('')}</select><input name="place" placeholder="Town or area" required maxlength="30" value="${esc(me.place||'')}"><input name="phone" type="tel" placeholder="024 000 0000" value="${esc(me.phone||'')}" required inputmode="tel" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})"><textarea name="desc" rows="3" placeholder="Condition and details"></textarea><label>Photos (up to 4)<input name="file" type="file" accept="image/*" multiple></label><div id="previews" style="display:flex;gap:6px"></div><button class="main">Post item</button><p id="msg" role="status"></p></form>`;
+  scrollTo(0,0);
+}
+function detail(id){
+  cur=id;
+  views[id]=(views[id]||0)+1;store('kpz-views',views);
+  const i=all().find(x=>x.id===id);if(!i)return;let p=(i.phone||'').replace(/\D/g,'');if(p[0]==='0')p='233'+p.slice(1);
+  $('#q').hidden=true;
+  view.innerHTML=`<div class="stack"><button data-back="1">← Back</button>${pic(i)}${(i.photos||[]).slice(1).map(s=>`<img class="pic" src="${esc(s)}" alt="Another photo of this item">`).join('')}<h2>${esc(i.title)}</h2><b class="price">GH₵ ${i.price.toLocaleString()}${i.sold?' (sold)':''}</b><small>${i.seller?esc(i.seller)+', ':''}${esc(i.place)}</small><div>${esc(i.desc)}</div>${i.sample?'<small>Sample items have no seller to contact.</small>':`<a class="btn" href="tel:+${p}">Call seller</a><div style="border:2px solid var(--gold);border-radius:12px;padding:10px"><b>Buy safely</b><br>Meet in a busy public place. Check the item before you pay. Do not send money in advance. Never share your Mobile Money PIN or any code sent to your phone.</div><label>Message to seller<textarea id="note" rows="3">${esc(hello(i))}</textarea></label><a class="btn send" target="_blank" rel="noopener" data-base="https://wa.me/${p}?text=" href="https://wa.me/${p}?text=${encodeURIComponent(hello(i))}">Send on WhatsApp</a><a class="btn send" data-base="sms:+${p}?body=" href="sms:+${p}?body=${encodeURIComponent(hello(i))}">Send by SMS</a>`}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${i.title}, GH₵ ${i.price.toLocaleString()}, ${i.place}. Seen on Kwame PerfectZone.`)}">Share on WhatsApp</a>${i.sample||!me.in?'':`<button data-sold="${i.id}">${i.sold?'Mark as available':'Mark as sold'}</button><form id="reprice" data-item="${i.id}"><input name="price" type="number" min="1" value="${i.price}" aria-label="New price in GH₵" required><button>Update price</button></form><button data-del="${i.id}">Delete listing</button>`}</div>`;
+  scrollTo(0,0);
+}
+const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,700/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(img.src)};img.onerror=no;img.src=URL.createObjectURL(file)});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.type==='submit'&&b.form){e.preventDefault();if(b.form.reportValidity())send(b.form);return}
+  if(d.theme){if(d.theme==='system'){delete document.documentElement.dataset.theme;localStorage.removeItem('kpz-theme')}else{document.documentElement.dataset.theme=d.theme;store('kpz-theme',d.theme)}show('settings');return}
+  if(d.setting){settingsSection=d.setting;show('settings');return}
+  if(d.settingsBack){settingsSection='';show('settings');return}
+  if(d.notifications){const enabled=d.notifications==='on';store('kpz-notifications',{enabled});show('settings');return}
+  if(d.privacy){const current=load('kpz-privacy')||{};current[d.privacy]=current[d.privacy]===false?true:false;store('kpz-privacy',current);show('settings');return}
+  if(d.support){if(d.support==='report'){b.textContent='Report submitted';b.disabled=true}return}
+  if(d.logout){me.in=false;creatingAccount=false;store('kpz-me',me);show(tab==='profile'?'home':'settings');return}
+  if(d.createAccount){creatingAccount=true;view.innerHTML=authForm();scrollTo(0,0);return}
+  if(d.back){back();return}
+  if(d.tab||d.id)past.push({tab,cur,y:scrollY});
+  if(d.tab){if(d.tab==='settings')settingsSection='';show(d.tab)}
+  else if(d.cat){cat=d.cat;show()}
+  else if(d.id)detail(d.id);
+  else if(d.sold){mine=mine.map(x=>x.id===d.sold?{...x,sold:!x.sold}:x);store('kpz-items',mine);detail(d.sold)}
+  else if(d.del){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}mine=mine.filter(x=>x.id!==d.del);store('kpz-items',mine);show('mine')}
+});
+document.addEventListener('submit',e=>{e.preventDefault();send(e.target)});
+async function send(target){
+  const e={target};const f=new FormData(e.target),file=f.get('file'),files=f.getAll('file').filter(x=>x.size);f.delete('file');
+  if(e.target.id==='reprice'){const id=target.dataset.item;mine=mine.map(x=>x.id===id?{...x,price:Number(f.get('price'))}:x);store('kpz-items',mine);detail(id);return}
+  if(e.target.id==='personal-settings'){
+    const firstName=String(f.get('firstName')).trim(),surname=String(f.get('surname')).trim();
+    me={...me,firstName,surname,name:`${firstName} ${surname}`.trim(),place:String(f.get('place')).trim()};
+    if(!store('kpz-me',me)){$('#msg').textContent='Personal info could not be saved.';return}
+    settingsSection='';show('settings');return;
+  }
+  if(e.target.id==='business-settings'){
+    me={...me,businessName:String(f.get('businessName')).trim(),businessCategory:String(f.get('businessCategory')).trim(),businessLocation:String(f.get('businessLocation')).trim()};
+    if(!store('kpz-me',me)){$('#msg').textContent='Business info could not be saved.';return}
+    settingsSection='';show('settings');return;
+  }
+  if(e.target.id==='phone-settings'){
+    const phone=normalizeGhanaPhone(f.get('phone'));
+    if(!validGhanaPhone(phone)){$('#msg').textContent='Enter a valid Ghana number, for example 024 000 0000.';return}
+    me={...me,phone};
+    if(!store('kpz-me',me)){$('#msg').textContent='Phone number could not be saved.';return}
+    settingsSection='';show('settings');return;
+  }
+  if(e.target.id==='language-settings'){
+    if(!store('kpz-language',{value:String(f.get('language'))})){$('#msg').textContent='Language could not be saved.';return}
+    settingsSection='';show('settings');return;
+  }
+  if(e.target.id==='auth'){
+    const phone=normalizeGhanaPhone(f.get('phone')),msg=$('#msg');
+    if(!validGhanaPhone(phone)){msg.textContent='Enter a valid Ghana number, for example 024 000 0000.';return}
+    try{
+      if((me.joined||me.hash)&&!creatingAccount){
+        if(phone!==normalizeGhanaPhone(me.phone)){msg.textContent='That phone number does not match the account. Try again.';return}
+        me.in=true;
+        if(!store('kpz-me',me)){msg.textContent='Login could not be saved on this device. Storage is blocked or full.';return}
+      }else{
+        const firstName=String(f.get('firstName')).trim(),surname=String(f.get('surname')).trim(),name=`${firstName} ${surname}`.trim();
+        if(!firstName||!surname){msg.textContent='Enter both first name and surname.';return}
+        const next={firstName,surname,name,phone,joined:true,in:true};
+        if(!store('kpz-me',next)){msg.textContent='Account could not be saved on this device.';return}
+        me=next;creatingAccount=false;
+      }
+      show('profile');
+    }catch{msg.textContent='Login could not be saved on this device.'}
+    return;
+  }
+  if(e.target.id==='prof'){
+    const next={...me,...Object.fromEntries(f)};
+    next.firstName=String(next.firstName).trim();
+    next.surname=String(next.surname).trim();
+    next.name=`${next.firstName} ${next.surname}`.trim();
+    next.phone=normalizeGhanaPhone(next.phone);
+    if(!validGhanaPhone(next.phone)){$('#msg').textContent='Enter a valid Ghana number, for example 024 000 0000.';return}
+    if(file&&file.size){try{next.photo=await shrink(file)}catch{$('#msg').textContent='That photo could not be read. Choose a JPG or PNG.';return}}
+    if(!store('kpz-me',next)){$('#msg').textContent='Storage is full or blocked, so the profile was not saved.';return}
+    me=next;show('profile');$('#msg').textContent='Profile saved.';return;
+  }
+  const item={...Object.fromEntries(f),id:'u'+Date.now(),seller:me.name||''};item.price=Number(item.price);
+  item.phone=normalizeGhanaPhone(item.phone);
+  if(!validGhanaPhone(item.phone)){$('#msg').textContent='Enter a valid Ghana phone number, for example 024 000 0000.';return}
+  if(files.length>4){$('#msg').textContent='Choose no more than 4 photos.';return}
+  if(files.length){try{item.photos=await Promise.all(files.map(shrink));item.photo=item.photos[0]}catch{$('#msg').textContent='A photo could not be read. Choose JPG or PNG files.';return}}
+  mine=[item,...mine];
+  if(!store('kpz-items',mine)){mine=mine.slice(1);$('#msg').textContent='Storage is full or blocked. Delete an old item or post without a photo.';return}
+  show('mine');
+}
+let sort='new',where='All Ghana',past=[],cur=null,views={...load('kpz-views')};
+const regions=['Ahafo','Ashanti','Bono','Bono East','Central','Eastern','Greater Accra','North East','Northern','Oti','Savannah','Upper East','Upper West','Volta','Western','Western North'];
+document.addEventListener('change',e=>{if(e.target.id==='where'){where=e.target.value;show('home')}});
+function back(){const p=past.pop();if(!p){show(tab);return}tab=p.tab;if(p.cur&&all().some(x=>x.id===p.cur))detail(p.cur);else{show(p.tab);scrollTo(0,p.y)}}
+document.addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.value;show('home')}});
+const hello=i=>`Hello, is your ${i.title} still available?`;
+document.addEventListener('input',e=>{if(e.target.id==='note')document.querySelectorAll('a.send').forEach(a=>a.href=a.dataset.base+encodeURIComponent(e.target.value))});
+document.addEventListener('change',e=>{if(e.target.name==='file'&&$('#previews'))$('#previews').innerHTML=[...e.target.files].slice(0,4).map(x=>`<img src="${URL.createObjectURL(x)}" alt="Chosen photo" style="width:23%;aspect-ratio:1;object-fit:cover;border-radius:8px">`).join('')});
+try{const t=JSON.parse(localStorage.getItem('kpz-theme'));if(t)document.documentElement.dataset.theme=t}catch{}
+document.addEventListener('click',e=>{const a=e.target.closest('a.send'),i=all().find(x=>x.id===cur);if(!a||!i)return;store('kpz-msgs',[{id:i.id,title:i.title,text:$('#note').value,via:a.dataset.base.startsWith('sms')?'SMS':'WhatsApp',date:new Date().toLocaleDateString('en-GB')},...load('kpz-msgs')].slice(0,30))});
+$('#q').addEventListener('input',()=>show('home'));
+const authForm=()=>{
+  const names=nameParts(me.name);
+  return `<h2>${creatingAccount?'Create your account':((me.joined||me.hash)?'Log in':'Create your account')}</h2><form id="auth">${creatingAccount||!(me.joined||me.hash)?`<input name="firstName" placeholder="First name" aria-label="First name" required maxlength="40" value="${esc(names.firstName)}"><input name="surname" placeholder="Surname" aria-label="Surname" required maxlength="40" value="${esc(names.surname)}">`:''}<input name="phone" type="tel" placeholder="024 000 0000" aria-label="Ghana phone number" required inputmode="tel" pattern="(0(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7}|\\+233(20|23|24|25|26|27|28|29|50|54|55|56|57|59)[0-9]{7})"><button class="main">${creatingAccount||!(me.joined||me.hash)?'Create account':'Log in'}</button><p id="msg" role="status"></p>${!creatingAccount&&(me.joined||me.hash)?'<button type="button" data-create-account="1">Create new account</button>':''}</form>`;
+};
+show('home');
+</script>
+</body>
+</html>
