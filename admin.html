@@ -33,6 +33,9 @@ th{font-size:.82rem;color:var(--soft)}
 .publish-form textarea{resize:vertical;min-height:82px;width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
 .publish-form .wide{grid-column:1/-1}
 .publish-form button{width:max-content}
+.message-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}
+.message-form{display:grid;gap:10px;margin-bottom:12px}
+.message-form textarea{resize:vertical;min-height:100px;width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
 .photo-upload{display:grid;gap:8px}
 .photo-upload input{padding:8px}
 .photo-preview{display:none;width:100%;max-height:220px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}
@@ -186,8 +189,27 @@ function renderAccounts(savedAccount){
 }
 
 function renderMessages(){
-  const rows=messages();
-  document.querySelector('#view').innerHTML=`<div class="card"><h2>Messages</h2><div class="table-wrap"><table><thead><tr><th>Sender</th><th>Listing</th><th>Phone</th><th>Date</th><th>Message</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.map((row,index)=>`<tr><td>${esc(row.sender||'Guest')}</td><td>${esc(row.title)}</td><td>${esc(row.phone||'-')}</td><td>${esc(row.date)}</td><td>${esc(row.text)}</td><td><button class="danger" data-message-action="delete" data-index="${index}">Delete</button></td></tr>`).join(''):'<tr><td colspan="6">No messages found.</td></tr>'}</tbody></table></div></div>`;
+  const inbox=load('kpz-inbox',[]);
+  const outbox=load('kpz-outbox',[]);
+  const liveInbox=Array.isArray(liveData.inbox)?liveData.inbox:[];
+  const liveOutbox=Array.isArray(liveData.outbox)?liveData.outbox:[];
+  const inboxRows=[...liveInbox,...inbox].filter((row,index,rows)=>rows.findIndex(x=>x.id===row.id)===index);
+  const outboxRows=[...liveOutbox,...outbox].filter((row,index,rows)=>rows.findIndex(x=>x.id===row.id)===index);
+  document.querySelector('#view').innerHTML=`<div class="card"><div class="message-toolbar"><button id="message-compose" class="primary">Send message</button></div><form id="message-form" class="message-form card hidden"><input name="recipient" placeholder="Recipient name or phone" aria-label="Recipient" maxlength="60"><textarea name="text" placeholder="Write a message to the main site" aria-label="Message" required maxlength="1000"></textarea><div class="actions"><button type="submit" class="primary">Send</button><button type="button" id="message-cancel">Cancel</button></div></form><h2>Inbox</h2><div class="table-wrap"><table><thead><tr><th>Sender</th><th>Listing</th><th>Phone</th><th>Date</th><th>Message</th><th>Actions</th></tr></thead><tbody>${inboxRows.length?inboxRows.map((row,index)=>`<tr><td>${esc(row.sender||'Guest')}</td><td>${esc(row.title||'-')}</td><td>${esc(row.phone||'-')}</td><td>${esc(row.date)}</td><td>${esc(row.text)}</td><td><button class="danger" data-inbox-delete="${index}">Delete</button></td></tr>`).join(''):'<tr><td colspan="6">No received messages.</td></tr>'}</tbody></table></div><h2 style="margin-top:14px">Sent</h2><div class="table-wrap"><table><thead><tr><th>Recipient</th><th>Date</th><th>Message</th><th>Actions</th></tr></thead><tbody>${outboxRows.length?outboxRows.map((row,index)=>`<tr><td>${esc(row.recipient||'Main site')}</td><td>${esc(row.date)}</td><td>${esc(row.text)}</td><td><button class="danger" data-outbox-delete="${index}">Delete</button></td></tr>`).join(''):'<tr><td colspan="4">No sent messages.</td></tr>'}</tbody></table></div></div>`;
+  document.querySelector('#message-compose')?.addEventListener('click',()=>document.querySelector('#message-form').classList.remove('hidden'));
+  document.querySelector('#message-cancel')?.addEventListener('click',()=>{document.querySelector('#message-form').reset();document.querySelector('#message-form').classList.add('hidden')});
+  document.querySelector('#message-form')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const data=new FormData(event.target);
+    const message={id:'a'+Date.now(),recipient:String(data.get('recipient')).trim()||'Main site',text:String(data.get('text')).trim(),date:new Date().toLocaleString()};
+    if(!message.text)return;
+    const sent=[message,...outbox];
+    store('kpz-outbox',sent);
+    try{await saveLiveData({...liveData,outbox:sent,inbox:inboxRows})}catch(error){document.querySelector('#msg').textContent=error.message}
+    liveData={...liveData,outbox:sent};
+    document.querySelector('#msg').textContent='Message sent to the main site.';
+    render();
+  });
 }
 
 document.querySelectorAll('.tabs button').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;render()}));
@@ -279,6 +301,24 @@ document.querySelector('#github-connect-form').addEventListener('submit',event=>
 document.querySelector('#view').addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if(!button)return;
+  if(button.dataset.inboxDelete){
+    const index=Number(button.dataset.inboxDelete);
+    const inbox=load('kpz-inbox',[]);
+    inbox.splice(index,1);
+    store('kpz-inbox',inbox);
+    liveData={...liveData,inbox};
+    document.querySelector('#msg').textContent='Received message deleted.';
+    render();
+  }
+  if(button.dataset.outboxDelete){
+    const index=Number(button.dataset.outboxDelete);
+    const outbox=load('kpz-outbox',[]);
+    outbox.splice(index,1);
+    store('kpz-outbox',outbox);
+    liveData={...liveData,outbox};
+    document.querySelector('#msg').textContent='Sent message deleted.';
+    render();
+  }
   if(button.dataset.messageAction){
     const inbox=load('kpz-inbox',[]);
     inbox.splice(Number(button.dataset.index),1);
