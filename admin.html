@@ -28,6 +28,8 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-
 th{font-size:.82rem;color:var(--soft)}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .actions button{padding:7px 9px;font-size:.82rem}
+.admin-profile-photo{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 4px 10px #0002}
+.admin-profile-empty{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--line);color:var(--soft);font-weight:800}
 .dashboard-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}
 .publish-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .publish-form textarea{resize:vertical;min-height:82px;width:100%;border:2px solid #d8a900;border-radius:12px;padding:11px;font:inherit;background:linear-gradient(135deg,#fff9d6,#f6d84a);color:#17183a;transition:border-color .18s,box-shadow .18s,background .18s}
@@ -144,6 +146,10 @@ const liveChannel='BroadcastChannel' in window?new BroadcastChannel('kwame-perfe
 
 function items(){return liveData.listings.length?liveData.listings:load('kpz-items',[])}
 function account(){return load('kpz-me',{})}
+function normalizeAdminPhone(phone){
+  const digits=String(phone||'').replace(/\D/g,'');
+  return digits.startsWith('233')&&digits.length===12?'0'+digits.slice(3):digits;
+}
 function messages(){const inbox=load('kpz-inbox',[]);return inbox.length?inbox:load('kpz-msgs',[])}
 
 async function loadLiveData(){
@@ -195,13 +201,15 @@ function renderListings(listings){
 }
 
 function renderAccounts(savedAccount){
-  document.querySelector('#view').innerHTML=`<div class="card"><h2>Accounts</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead><tbody>${savedAccount.joined?`<tr><td>${esc(savedAccount.name||'Unknown')}</td><td>${esc(savedAccount.phone||'-')}</td><td>${savedAccount.in?'Signed in':'Signed out'}</td><td><div class="actions"><button data-account-action="logout">Log out user</button><button class="danger" data-account-action="delete">Delete account</button></div></td></tr>`:'<tr><td colspan="4">No account found.</td></tr>'}</tbody></table></div></div>`;
+  const approved=load('kpz-approved-accounts',[]);
+  const rows=[...(savedAccount.joined?[savedAccount]:[]),...approved].filter((account,index,accounts)=>accounts.findIndex(item=>item.phone===account.phone&&item.phone)===index);
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Accounts</h2><div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.map(account=>`<tr><td>${account.photo?`<button type="button" data-admin-photo="${esc(account.photo)}" style="padding:0;border:0;border-radius:50%;background:transparent"><img class="admin-profile-photo" src="${esc(account.photo)}" alt="${esc(account.name||'User')}"></button>`:`<div class="admin-profile-empty">${esc((account.name||account.phone||'U').charAt(0).toUpper? (account.name||account.phone||'U').charAt(0).toUpperCase(): 'U')}</div>`}</td><td>${esc(account.name||'Unknown')}</td><td>${esc(account.phone||'-')}</td><td>${account.in?'Signed in':'Signed out'}</td><td><div class="actions"><button data-account-action="logout" data-phone="${esc(account.phone||'')}">Log out user</button><button class="danger" data-account-action="delete" data-phone="${esc(account.phone||'')}">Delete account</button></div></td></tr>`).join(''):'<tr><td colspan="5">No accounts found.</td></tr>'}</tbody></table></div></div>`;
 }
 
 function renderApprovals(){
   const pending=load('kpz-pending-accounts',[]);
   const approved=load('kpz-approved-accounts',[]);
-  document.querySelector('#view').innerHTML=`<div class="card"><h2>Account approvals</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>${pending.length?pending.map((account,index)=>`<tr><td>${esc(account.name)}</td><td>${esc(account.phone)}</td><td>${esc(account.createdAt?new Date(account.createdAt).toLocaleString():'-')}</td><td><div class="actions"><button class="primary" data-approval-action="approve" data-index="${index}">Accept</button><button class="danger" data-approval-action="reject" data-index="${index}">Reject</button></div></td></tr>`).join(''):'<tr><td colspan="4">No pending account requests.</td></tr>'}</tbody></table></div><h2 style="margin-top:14px">Approved accounts</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Approved</th></tr></thead><tbody>${approved.length?approved.map(account=>`<tr><td>${esc(account.name)}</td><td>${esc(account.phone)}</td><td>${esc(account.approvedAt?new Date(account.approvedAt).toLocaleString():'-')}</td></tr>`).join(''):'<tr><td colspan="3">No approved accounts.</td></tr>'}</tbody></table></div></div>`;
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Account approvals</h2><div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Phone</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>${pending.length?pending.map((account,index)=>`<tr><td>${account.photo?`<button type="button" data-admin-photo="${esc(account.photo)}" style="padding:0;border:0;border-radius:50%;background:transparent"><img class="admin-profile-photo" src="${esc(account.photo)}" alt="${esc(account.name||'User')}"></button>`:`<div class="admin-profile-empty">${esc((account.name||'U').charAt(0).toUpperCase())}</div>`}</td><td>${esc(account.name)}</td><td>${esc(account.phone)}</td><td>${esc(account.createdAt?new Date(account.createdAt).toLocaleString():'-')}</td><td><div class="actions"><button class="primary" data-approval-action="approve" data-index="${index}">Accept</button><button class="danger" data-approval-action="reject" data-index="${index}">Reject</button></div></td></tr>`).join(''):'<tr><td colspan="5">No pending account requests.</td></tr>'}</tbody></table></div><h2 style="margin-top:14px">Approved accounts</h2><div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Phone</th><th>Approved</th></tr></thead><tbody>${approved.length?approved.map(account=>`<tr><td>${account.photo?`<button type="button" data-admin-photo="${esc(account.photo)}" style="padding:0;border:0;border-radius:50%;background:transparent"><img class="admin-profile-photo" src="${esc(account.photo)}" alt="${esc(account.name||'User')}"></button>`:`<div class="admin-profile-empty">${esc((account.name||'U').charAt(0).toUpperCase())}</div>`}</td><td>${esc(account.name)}</td><td>${esc(account.phone)}</td><td>${esc(account.approvedAt?new Date(account.approvedAt).toLocaleString():'-')}</td></tr>`).join(''):'<tr><td colspan="4">No approved accounts.</td></tr>'}</tbody></table></div></div>`;
 }
 
 function renderMessages(){
@@ -343,6 +351,20 @@ publishForm.addEventListener('submit',async event=>{
 document.querySelector('#view').addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if(!button)return;
+  if(button.dataset.adminPhoto){
+    let lightbox=document.querySelector('#admin-photo-lightbox');
+    if(!lightbox){
+      lightbox=document.createElement('div');
+      lightbox.id='admin-photo-lightbox';
+      lightbox.className='photo-preview-lightbox';
+      lightbox.hidden=true;
+      lightbox.innerHTML='<button type="button" aria-label="Close profile photo" data-close-admin-photo="1">×</button><img alt="Full-size user profile photo">';
+      document.body.appendChild(lightbox);
+    }
+    lightbox.querySelector('img').src=button.dataset.adminPhoto;
+    lightbox.hidden=false;
+    document.body.style.overflow='hidden';
+  }
   if(button.dataset.approvalAction){
     const index=Number(button.dataset.index);
     const pending=load('kpz-pending-accounts',[]);
@@ -406,10 +428,16 @@ document.querySelector('#view').addEventListener('click',async event=>{
     render();
   }
   if(button.dataset.accountAction){
-    const accountData=account();
-    if(button.dataset.accountAction==='logout')accountData.in=false;
-    else localStorage.removeItem('kpz-me');
-    if(button.dataset.accountAction==='logout')store('kpz-me',accountData);
+    const phone=normalizeAdminPhone(button.dataset.phone||'');
+    const approved=load('kpz-approved-accounts',[]);
+    if(button.dataset.accountAction==='logout'){
+      const accountData=account();
+      if(!phone||normalizeAdminPhone(accountData.phone||'')===phone)accountData.in=false;
+      if(!phone||normalizeAdminPhone(accountData.phone||'')===phone)store('kpz-me',accountData);
+    }else{
+      store('kpz-approved-accounts',approved.filter(account=>normalizeAdminPhone(account.phone||'')!==phone));
+      if(normalizeAdminPhone(account().phone||'')===phone)localStorage.removeItem('kpz-me');
+    }
     document.querySelector('#msg').textContent=button.dataset.accountAction==='delete'?'Account deleted.':'User signed out.';
     render();
   }
@@ -431,6 +459,19 @@ document.querySelector('#login-form').addEventListener('submit',async event=>{
   }else document.querySelector('#login-msg').textContent='Incorrect password.';
 });
 document.querySelector('#logout').addEventListener('click',()=>{sessionStorage.removeItem('kpz-admin-session');localStorage.removeItem('kpz-admin-active');showAuth()});
+document.addEventListener('click',event=>{
+  if(event.target.closest('[data-close-admin-photo]')){
+    const lightbox=document.querySelector('#admin-photo-lightbox');
+    if(lightbox)lightbox.hidden=true;
+    document.body.style.overflow='';
+  }
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){
+    const lightbox=document.querySelector('#admin-photo-lightbox');
+    if(lightbox&&!lightbox.hidden){lightbox.hidden=true;document.body.style.overflow=''}
+  }
+});
 
 function showDashboard(){
   localStorage.setItem('kpz-admin-active','true');
