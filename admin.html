@@ -10,6 +10,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 .shell{max-width:980px;margin:auto;padding:18px 14px 40px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding:16px 18px;border-radius:16px;background:var(--green);color:#fff}
+header .header-actions{display:flex;align-items:center;gap:8px}
+header .main-site-link{border:0;background:#fff;color:var(--green);text-decoration:none;padding:9px 12px;border-radius:99px;font-weight:800}
 h1,h2,h3{margin:0}h1{font-size:1.35rem}h2{font-size:1.2rem}
 button,input,select{font:inherit}
 button{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--ink);font-weight:700}
@@ -74,7 +76,7 @@ th{font-size:.82rem;color:var(--soft)}
 <main class="shell">
 <header>
   <div><h1>Kwame PerfectZone</h1><small>Administration</small></div>
-  <button id="logout" class="hidden">Log out</button>
+  <div class="header-actions"><a class="main-site-link" href="./index.html" target="_blank" rel="noopener">Main site</a><button id="logout" class="hidden">Log out</button></div>
 </header>
 
 <section id="setup" class="card login hidden">
