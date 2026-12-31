@@ -98,6 +98,7 @@ const store=(k,v)=>{
   try{if(!window.__memoryStore)window.__memoryStore={};window.__memoryStore[k]=serialized;return true}catch{return false}
 };
 let mine=load('kpz-items'),saved=load('kpz-saved'),tab='home',cat='All',me={...load('kpz-me')},creatingAccount=false,settingsSection='';
+const isPostingAdmin=()=>load('kpz-admin-active',false)===true;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const normalizeGhanaPhone=phone=>{
   const digits=String(phone||'').replace(/\D/g,'');
@@ -117,11 +118,20 @@ const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<button c
 function show(t=tab){
   tab=t;cur=null;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  const sellButton=document.querySelector('nav button[data-tab="sell"]');
+  if(sellButton)sellButton.hidden=!isPostingAdmin();
+  if(t==='sell'&&!isPostingAdmin()){
+    view.innerHTML=`<h2>Admin access required</h2><p>Only the administrator can post items.</p><button type="button" data-tab="home">Back to Home</button>`;
+    $('#q').hidden=true;
+    scrollTo(0,0);
+    return;
+  }
   $('#q').hidden=t!=='home';
   if(!me.in&&['sell','mine','profile'].includes(t)){view.innerHTML=authForm();scrollTo(0,0);return}
   if(t==='home'){
     const q=$('#q').value.toLowerCase();
-    view.innerHTML=`<button class="main" data-tab="sell" style="margin-top:12px">+ Post an item</button><div class="chips">${['All',...Object.keys(cats)].map(c=>`<button data-cat="${c}" class="${c===cat?'on':''}">${c}</button>`).join('')}</div><select id="where" aria-label="Where do you want items from?" style="margin-bottom:10px">${['All Ghana',...regions].map(r=>`<option ${r===where?'selected':''}>${r}</option>`).join('')}</select><select id="sort" aria-label="Sort items" style="margin-bottom:10px">${[['new','Newest first'],['low','Price: low to high'],['high','Price: high to low']].map(([v,l])=>`<option value="${v}" ${v===sort?'selected':''}>${l}</option>`).join('')}</select>`+grid(all().filter(i=>(where==='All Ghana'||i.region===where)&&(cat==='All'||i.cat===cat)&&(i.title+' '+i.place).toLowerCase().includes(q)).sort((a,b)=>sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:0),'No items match. Try another word or category.')+'<h2>Trending items</h2>'+grid(all().filter(i=>!i.sold&&(where==='All Ghana'||i.region===where)).sort((a,b)=>(views[b.id]||0)-(views[a.id]||0)).slice(0,4),'No trending items yet.');
+    const postButton=isPostingAdmin()?`<button class="main" data-tab="sell" style="margin-top:12px">+ Post an item</button>`:'';
+    view.innerHTML=postButton+`<div class="chips">${['All',...Object.keys(cats)].map(c=>`<button data-cat="${c}" class="${c===cat?'on':''}">${c}</button>`).join('')}</div><select id="where" aria-label="Where do you want items from?" style="margin-bottom:10px">${['All Ghana',...regions].map(r=>`<option ${r===where?'selected':''}>${r}</option>`).join('')}</select><select id="sort" aria-label="Sort items" style="margin-bottom:10px">${[['new','Newest first'],['low','Price: low to high'],['high','Price: high to low']].map(([v,l])=>`<option value="${v}" ${v===sort?'selected':''}>${l}</option>`).join('')}</select>`+grid(all().filter(i=>(where==='All Ghana'||i.region===where)&&(cat==='All'||i.cat===cat)&&(i.title+' '+i.place).toLowerCase().includes(q)).sort((a,b)=>sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:0),'No items match. Try another word or category.')+'<h2>Trending items</h2>'+grid(all().filter(i=>!i.sold&&(where==='All Ghana'||i.region===where)).sort((a,b)=>(views[b.id]||0)-(views[a.id]||0)).slice(0,4),'No trending items yet.');
   }else if(t==='settings'){
     const theme=document.documentElement.dataset.theme||'system';
     const themeButton=(value,icon,label)=>`<button type="button" data-theme="${value}" class="${theme===value?'on':''}" aria-pressed="${theme===value?'true':'false'}">${icon} ${label}</button>`;
@@ -185,6 +195,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{e.preventDefault();send(e.target)});
 async function send(target){
   const e={target};const f=new FormData(e.target),file=f.get('file'),files=f.getAll('file').filter(x=>x.size);f.delete('file');
+  if(e.target.tagName==='FORM'&&!isPostingAdmin()&&target.querySelector('[name="title"]')){if($('#msg'))$('#msg').textContent='Only the administrator can post items.';return}
   if(e.target.id==='reprice'){const id=target.dataset.item;mine=mine.map(x=>x.id===id?{...x,price:Number(f.get('price'))}:x);store('kpz-items',mine);detail(id);return}
   if(e.target.id==='personal-settings'){
     const firstName=String(f.get('firstName')).trim(),surname=String(f.get('surname')).trim();

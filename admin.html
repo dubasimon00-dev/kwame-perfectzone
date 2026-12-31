@@ -158,9 +158,10 @@ document.querySelector('#login-form').addEventListener('submit',async event=>{
     showDashboard();
   }else document.querySelector('#login-msg').textContent='Incorrect password.';
 });
-document.querySelector('#logout').addEventListener('click',()=>{sessionStorage.removeItem('kpz-admin-session');showAuth()});
+document.querySelector('#logout').addEventListener('click',()=>{sessionStorage.removeItem('kpz-admin-session');localStorage.removeItem('kpz-admin-active');showAuth()});
 
 function showDashboard(){
+  localStorage.setItem('kpz-admin-active','true');
   document.querySelector('#setup').classList.add('hidden');
   document.querySelector('#login').classList.add('hidden');
   document.querySelector('#dashboard').classList.remove('hidden');
@@ -168,6 +169,7 @@ function showDashboard(){
   render();
 }
 function showAuth(){
+  localStorage.removeItem('kpz-admin-active');
   document.querySelector('#dashboard').classList.add('hidden');
   document.querySelector('#logout').classList.add('hidden');
   const saved=load('kpz-admin',null);
