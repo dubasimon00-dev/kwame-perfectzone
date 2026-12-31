@@ -77,6 +77,9 @@ button.buy-button{width:100%;margin:4px 0;padding:13px 16px;border:0;border-radi
 button.buy-button:hover{filter:brightness(1.05);transform:translateY(-2px);box-shadow:0 8px 18px rgba(19,128,75,.34)}
 button.buy-button:active{transform:translateY(1px) scale(.98);box-shadow:0 3px 8px rgba(19,128,75,.24)}
 button.buy-button:disabled{cursor:not-allowed;filter:grayscale(.35);opacity:.65;transform:none;box-shadow:none}
+.item.buy-card{display:grid;grid-template-rows:auto auto}
+.item-buy-button{width:calc(100% - 16px)!important;margin:0 8px 8px!important;padding:9px 10px!important;border:0!important;border-radius:99px!important;background:linear-gradient(135deg,#13804b,#0c6238)!important;color:#fff!important;font-size:.82rem!important;line-height:1.2!important;box-shadow:0 3px 8px rgba(19,128,75,.22)!important}
+.item-buy-button:disabled{filter:grayscale(.4);opacity:.6;cursor:not-allowed}
 #where{background:#13804b;border-color:#13804b;color:#fff;font-weight:700}
 #where option{background:#fff;color:#17183a}
 </style>
@@ -126,7 +129,7 @@ const all=()=>{
   const combined=[...liveListings.filter(i=>i.draft!==true),...mine.filter(i=>i.draft!==true),...samples];
   return combined.filter((item,index,list)=>list.findIndex(candidate=>candidate.id===item.id)===index);
 };
-const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<button class="item" data-id="${i.id}">${pic(i)}<div><b class="price">GH₵ ${i.price.toLocaleString()}</b>${esc(i.title)}<br><small>${esc(i.place)}${i.cond?', '+esc(i.cond):''}${i.sample?', sample':''}${i.sold?', SOLD':''}</small></div></button>`).join('')}</div>`:`<p>${empty}</p>`;
+const grid=(list,empty)=>list.length?`<div class="grid">${list.map(i=>`<div class="item buy-card" data-id="${i.id}"><button class="item-detail" data-id="${i.id}" style="border:0;border-radius:0;padding:0;width:100%;text-align:left">${pic(i)}<div style="padding:8px 10px"><b class="price">GH₵ ${i.price.toLocaleString()}</b>${esc(i.title)}<br><small>${esc(i.place)}${i.cond?', '+esc(i.cond):''}${i.sample?', sample':''}${i.sold?', SOLD':''}</small></div></button><button type="button" class="item-buy-button" data-card-buy="${i.id}" ${i.sold?'disabled':''}>${i.sold?'Sold':'Buy · GH₵ '+i.price.toLocaleString()}</button></div>`).join('')}</div>`:`<p>${empty}</p>`;
 function show(t=tab){
   tab=t;cur=null;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
@@ -190,6 +193,7 @@ const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{c
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.type==='submit'&&b.form){e.preventDefault();if(b.form.reportValidity())send(b.form);return}
+  if(d.cardBuy){detail(d.cardBuy);setTimeout(()=>{const buy=$(`[data-buy="${d.cardBuy}"]`);if(buy)buy.click()},0);return}
   if(d.theme){if(d.theme==='system'){delete document.documentElement.dataset.theme;localStorage.removeItem('kpz-theme')}else{document.documentElement.dataset.theme=d.theme;store('kpz-theme',d.theme)}show('settings');return}
   if(d.setting){settingsSection=d.setting;show('settings');return}
   if(d.settingsBack){settingsSection='';show('settings');return}
