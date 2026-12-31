@@ -105,6 +105,7 @@ th{font-size:.82rem;color:var(--soft)}
   <div class="tabs" role="tablist">
     <button class="on" data-view="listings">Listings</button>
     <button data-view="accounts">Accounts</button>
+    <button data-view="approvals">Approvals</button>
     <button data-view="messages">Messages</button>
   </div>
   <div class="dashboard-toolbar"><button id="publish-toggle" class="primary">Publish item</button></div>
@@ -180,11 +181,12 @@ function render(){
   const listings=items();
   const savedAccount=account();
   document.querySelector('#listing-count').textContent=listings.length;
-  document.querySelector('#account-count').textContent=savedAccount.joined?1:0;
+  document.querySelector('#account-count').textContent=load('kpz-approved-accounts',[]).length+load('kpz-pending-accounts',[]).length+(savedAccount.joined?1:0);
   document.querySelector('#message-count').textContent=messages().length;
   document.querySelectorAll('.tabs button').forEach(button=>button.classList.toggle('on',button.dataset.view===view));
   if(view==='listings')renderListings(listings);
   if(view==='accounts')renderAccounts(savedAccount);
+  if(view==='approvals')renderApprovals();
   if(view==='messages')renderMessages();
 }
 
@@ -194,6 +196,12 @@ function renderListings(listings){
 
 function renderAccounts(savedAccount){
   document.querySelector('#view').innerHTML=`<div class="card"><h2>Accounts</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead><tbody>${savedAccount.joined?`<tr><td>${esc(savedAccount.name||'Unknown')}</td><td>${esc(savedAccount.phone||'-')}</td><td>${savedAccount.in?'Signed in':'Signed out'}</td><td><div class="actions"><button data-account-action="logout">Log out user</button><button class="danger" data-account-action="delete">Delete account</button></div></td></tr>`:'<tr><td colspan="4">No account found.</td></tr>'}</tbody></table></div></div>`;
+}
+
+function renderApprovals(){
+  const pending=load('kpz-pending-accounts',[]);
+  const approved=load('kpz-approved-accounts',[]);
+  document.querySelector('#view').innerHTML=`<div class="card"><h2>Account approvals</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>${pending.length?pending.map((account,index)=>`<tr><td>${esc(account.name)}</td><td>${esc(account.phone)}</td><td>${esc(account.createdAt?new Date(account.createdAt).toLocaleString():'-')}</td><td><div class="actions"><button class="primary" data-approval-action="approve" data-index="${index}">Accept</button><button class="danger" data-approval-action="reject" data-index="${index}">Reject</button></div></td></tr>`).join(''):'<tr><td colspan="4">No pending account requests.</td></tr>'}</tbody></table></div><h2 style="margin-top:14px">Approved accounts</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Approved</th></tr></thead><tbody>${approved.length?approved.map(account=>`<tr><td>${esc(account.name)}</td><td>${esc(account.phone)}</td><td>${esc(account.approvedAt?new Date(account.approvedAt).toLocaleString():'-')}</td></tr>`).join(''):'<tr><td colspan="3">No approved accounts.</td></tr>'}</tbody></table></div></div>`;
 }
 
 function renderMessages(){
@@ -335,6 +343,26 @@ publishForm.addEventListener('submit',async event=>{
 document.querySelector('#view').addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if(!button)return;
+  if(button.dataset.approvalAction){
+    const index=Number(button.dataset.index);
+    const pending=load('kpz-pending-accounts',[]);
+    const account=pending[index];
+    if(!account)return;
+    pending.splice(index,1);
+    store('kpz-pending-accounts',pending);
+    if(button.dataset.approvalAction==='approve'){
+      const approved=load('kpz-approved-accounts',[]);
+      if(!approved.some(item=>item.phone===account.phone)){
+        approved.unshift({...account,status:'approved',joined:true,in:false,approvedAt:new Date().toISOString()});
+        store('kpz-approved-accounts',approved);
+      }
+      document.querySelector('#msg').textContent='Account approved.';
+    }else{
+      document.querySelector('#msg').textContent='Account request rejected.';
+    }
+    if(liveChannel)liveChannel.postMessage({type:'account-approval',phone:account.phone,status:button.dataset.approvalAction});
+    render();
+  }
   if(button.dataset.inboxDelete){
     const index=Number(button.dataset.inboxDelete);
     const inbox=load('kpz-inbox',[]);
